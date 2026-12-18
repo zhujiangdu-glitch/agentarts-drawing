@@ -1,0 +1,17 @@
+{
+  "id": "fs_tag_08",
+  "tags": [
+    "other"
+  ],
+  "tags_zh": [
+    "杂质/其它"
+  ],
+  "note": "两张负例：电机参数表 + 型号尺寸参数表（易误判为 bom）",
+  "crop_files": [
+    "image.png",
+    "image_1.png"
+  ],
+  "status": "ready",
+  "exclude_from_eval": true,
+  "in_shot_set": true
+}

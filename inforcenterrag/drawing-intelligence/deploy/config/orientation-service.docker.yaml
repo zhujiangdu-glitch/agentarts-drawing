@@ -1,0 +1,13 @@
+# Docker Compose：orientation-service 专用
+_include: ../../pipeline_all/config/orientation-service.yaml
+
+server:
+  # 对外 artifact URL；现场改端口时设 ORIENTATION_PUBLIC_BASE_URL 或改此处
+  public_base_url: http://127.0.0.1:8069
+
+# 版面走算力仓（AI_MODEL_SERVICE_URL / shared.local）；勿再写 dimension:8068
+layout_service:
+  mode: upload
+
+storage:
+  base_dir: /app/pipeline_all/orientation_service/data

@@ -1,0 +1,133 @@
+# text-extract-service（:8070）专有配置
+# 职责：单页版面→OCR→VLM 文本区（标题栏/明细/变更/附加栏/技术要求）；API + ARQ Worker（Redis DB/2）
+
+_include:
+  - shared.yaml
+  - shared.local.yaml
+
+data_dir: data                            # 服务本地数据/日志根（相对 text_extract_service）
+
+server:
+  host: 0.0.0.0                           # 监听地址
+  port: 8070                              # HTTP 端口；gateway parse.text_extract_service.base_url 须一致
+
+# 版面检测改调 AI 模型服务（不再本地加载 RT-DETR，也不再经 dimension :8068）
+layout_api:
+  mode: upload                            # 算力仓默认关闭 path；URL 见 shared.yaml AI_MODEL_SERVICE_URL
+  timeout_sec: 180
+
+pipeline:
+  script: text_extract_service/pipeline/layout_ocr_vlm_pipeline.py  # 规范模块（相对 pipeline_all）
+  layout_model_id: layout_rtdetr          # 传给 AI 模型服务；权重不在本仓
+  # layout_model_version: v4              # 可选钉死；默认 registry.active
+  raster_dpi: 150                         # PDF/页光栅化 DPI
+  # 【路径 B / 量化验收默认】false = VLM 只吃原切图 + OCR JSON；*_ocr_panel.png 仍落盘给人看。
+  # 对照实验：改为 true 或 export PDF_USE_DUAL_PANEL=1 → 明细/变更有内容/续列才拼双面板送 VLM。
+  # 建议：8091 打镜像 → 改此开关并重启 text-extract → 重跑 → 与镜像对比字段结构化指标。
+  use_dual_panel: false
+  # Stage4b 结构化抽取模式（对照实验三选一，改后需重启 text-extract + worker）：
+  #   grounded  — 切图(+可选双面板) + OCR JSON prompt，VLM 填 ocr_line_indices（现状默认）
+  #   crop_only — 仅切图，VLM 纯视觉出 KV/表行/tech 句，坐标由后端 OCR 文本匹配回绑
+  # 环境变量 PDF_STRUCTURE_EXTRACT_MODE 优先于 yaml；crop_only 时 use_dual_panel 自动忽略。
+  structure_extract_mode: crop_only
+  # table 打标视觉 few-shot（轻量）：总览 1 + 标题变更正例 1 + 续列正例 1 + 待判裁片。
+  # true / TABLE_TAG_FEWSHOT=1 开启；改后需重启 text-extract worker。
+  table_tag_fewshot:
+    enabled: true
+    mode: light
+    # 默认：text_extract_service/assets/table_tag_fewshot（已入库）
+    # root_dir: /abs/path/to/table_tag_fewshot
+  # table 打标后处理校验（默认关，实验时打开；改后重启 text-extract + worker）
+  # 异常复判时会把原因写入 prompt（include_reason_in_prompt）
+  table_tag_postprocess:
+    enabled: true
+    rejudge: true
+    include_reason_in_prompt: true
+    max_rejudge_rounds: 1               # 复判轮数（可调 2 做顽固 other 实验）
+    bom_vs_body_ocr_mode: auto          # auto=无表头词则改 bom_body_only；rejudge=走 VLM
+    title_add_bom_ocr_mode: auto        # auto=有 title+表头词则补 bom；rejudge=走 VLM
+    bom_vs_body_ocr_min_hits: 4         # bom→body：表头词命中 < 此值才纠偏
+    title_add_bom_ocr_min_hits: 4       # title 补 bom：表头词命中 ≥ 此值才补
+    # 右下判定：全页所有 table 相对全图中心打分，评出唯一「最右下」表
+    # bottom_right_margin: 0.0          # 最右下表仍须落在右下象限（dx/dy > margin）
+    # large_area_ratio: 0.06            # 仅用于 page_missing_title 无最右下时的面积兜底
+    rules:
+      multi_title_block: true             # 同页多个 title_block → 复判
+      bottom_right_missing_title: true    # 右下大表缺 title_block → 复判
+      title_only: true                    # 仅 title_block → 复判（常漏 revisions）
+      bom_vs_body_ocr: true               # OCR 无明细表头词却标 bom → 纠偏
+      multi_bom: true                     # 同页多个 bom 主列 → 复判
+      additional_in_bottom_right: true    # 右下大表标 additional_block → 复判
+      title_add_bom_ocr: true             # 有 title 且 OCR 有表头词 → 补 bom（漏检明细）
+      page_missing_title: true            # 全页无 title_block → 复判右下/最大表
+  # Stage4b 结构化抽取 few-shot：按裁片业务标签附带 1～2 张区域提示图（与打标共用图例库）。
+  # true / STRUCTURE_EXTRACT_FEWSHOT=1 开启；改后需重启 text-extract + worker。
+  structure_extract_fewshot:
+    enabled: false
+    max_shots: 1
+    # 默认复用 table_tag_fewshot 根目录；按标签组合精确选一张说明图（01/02/04/06/07）
+    # root_dir: /abs/path/to/table_tag_fewshot
+  
+  # 国标默认标题栏缺键补全（后处理）：单位名称/图样名称/图样代号/材料标记。
+  # 默认 false；专测时改为 true，或 export PDF_TITLE_BLOCK_INFER_GB_KEYS=1 后重启 worker。
+  # 改后需重启 text-extract + worker。
+  title_block_infer_gb_keys: false
+
+# DWG 源图纸文本消费（/v1/dwg-text/extract）
+# 现与 PDF 共用 text_coord：Layout→打标→抽取；CAD text.json 仅平替 Stage3 OCR。
+# 改代码后需重启 text-extract（API）再测耗时。
+dwg_text:
+  enabled: true
+  layout_model_id: layout_rtdetr          # 兼容字段；版面实际走 pipeline/layout_api
+  assign_min_overlap: 0.5                 # 旧 structure 归属参数，现管线不再使用
+  assign_tolerance_pt: 2.0
+  use_dual_panel: false                   # text_coord 抽取双面板由 pipeline.structure_extract_mode 控制
+  structure:
+    max_cells_in_prompt: 500              # 旧 structure 用；现管线忽略
+
+  debug:
+    cell_viz_enabled: true               # true=run_local_stack 随栈起 cell 可视化
+    cell_viz_port: 8092                  # DWG cell viz HTTP 端口
+
+# PRT 源图纸文本消费（/v1/prt-text/extract）
+# 默认与 DWG 对齐：text_coord + CAD text.json 平替 Stage3 OCR（显著降耗时）。
+# 旧自研 structure（含 row/col 规则化 / VLM 回退）仍保留，pipeline=legacy_structure 可切回。
+prt_text:
+  enabled: true
+  # text_coord（默认，对齐 DWG）| legacy_structure（旧轨；可用 PRT_TEXT_PIPELINE 覆盖）
+  pipeline: text_coord
+  layout_fallback: true                  # 仅 legacy_structure：无 tables 时 Layout 定区
+  layout_model_id: layout_rtdetr
+  assign_min_overlap: 0.5
+  assign_tolerance_pt: 2.0
+  use_dual_panel: false
+  # 技术要求：
+  #   text_coord：主轨 note 强制 Paddle（table 仍 CAD-OCR）；本项固定 off，二次补跑已移除
+  #   legacy_structure：可设 pdf 走旧 PDF note 子轨；默认 pdf
+  # 环境变量 PRT_TECH_REQUIREMENTS_SOURCE 优先于 yaml
+  tech_requirements:
+    source: "off"   # 须加引号，避免 YAML 把 off 解析成 false
+  mask:                                  # 仅 legacy_structure 标题栏 mask 用
+    shrink_pt: 0.5
+    shrink_ratio: 0.08
+    crop_padding_pt: 2.0
+    label_max_font: 14
+    label_padding_px: 1
+    skip_empty_text: true
+  structure:                             # 仅 legacy_structure；CAD 有 row/col 时走规则化
+    max_cells_in_prompt: 500
+  debug:
+    cell_viz_enabled: true               # true=run_local_stack 随栈起 PRT cell 可视化
+    cell_viz_port: 8093                  # PRT cell viz HTTP 端口
+
+logging:
+  file: logs/text_extract.log
+
+queue:
+  enabled: true                           # true=POST /v1/jobs 异步；false=同步阻塞
+  redis_db: 2                             # Redis DB；host/port 见 shared.yaml
+  worker_processes: 9                     # text-extract Worker 进程数（≈常驻占卡进程数；过大易顶满显存）
+  max_jobs: 1                             # 每进程并发（建议 1，避免单卡/显存争用）
+  job_timeout_sec: 3600                   # 单页提取超时
+  # 显存：Layout/OCR 进程内单例常驻；每任务结束后 empty_cache 回收中间张量（权重不卸载）
+  # 旁路 POST /v1/table-extract（结构化节点）与正式 /v1/jobs 共用本队列；需重启 text-extract-worker 注册 run_table_extract

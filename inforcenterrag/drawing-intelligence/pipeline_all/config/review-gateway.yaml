@@ -1,0 +1,133 @@
+# review-gateway（:8080）专有配置
+# 职责：对外 REST、任务入队/编排、规则中心、报告、内置 Demo UI；调下游 HTTP。
+# 合并：shared → shared.local → 本文件；同目录 review-gateway.local.yaml 最后自动覆盖
+
+_include:
+  - shared.yaml                           # LLM/VLM/日志/默认 Redis
+  - shared.local.yaml                     # 本机 Token（不存在则跳过）
+
+# 运行时数据根（相对 drawing_review_service/）；含 jobs、rules、standards、template_config、style_config
+data_dir: data
+
+# ---------- HTTP（run_local_stack / cli serve 默认读此段；亦可用 --port 覆盖）----------
+server:
+  host: 0.0.0.0
+  port: 8080                              # Demo UI；eval-console gateway.base_url 须一致
+
+# ---------- 审核行为（进程内 fallback 或经 audit-model 时同样生效的视觉参数）----------
+audit:
+  vision_max_workers: 2                   # 单任务内并行 VLM 标注审核线程数；过大易 429
+  vision_merge_examples: true             # few-shot 正/反例过多时合并为拼图
+  vision_merge_group_size: 3              # 每张合并图含示例数
+  vision_merge_min_count: 2               # 至少几张才触发合并
+  vision_few_shot_max: 8                  # few-shot 总图数上限
+  # 整图 VLM「友情提醒」旁路：与解析/规则审核并行；仅观察项，不影响 PASS/FAIL
+  friendly_reminder:
+    enabled: true
+    timeout_sec: 600                      # 整图调用宜略长于默认 VLM；仍超时则报告「失败」但不影响主结论
+    max_side: 1600                        # 送审前最长边像素，过大易超时
+  audit_model_service:
+    enabled: true                         # true=HTTP 调 audit-model；false=gateway 进程内跑 audit/
+    # base_url 省略 → 自动读 config/audit-model.yaml server.port
+    timeout_sec: 900                      # 单次审核 HTTP 超时
+  audit_engine_service:
+    enabled: true                         # true=HTTP 调 audit-engine；false=gateway 进程内跑代码审核
+    # base_url 省略 → 自动读 config/audit-engine.yaml server.port
+    timeout_sec: 300                      # 代码审核通常更快
+
+# ---------- 模板配置代理（Demo「配置管理」）----------
+template_config:
+  config_schema_service:
+    enabled: true                         # true=/api/template-config/*；false=进程内 Manager
+    timeout_sec: 300
+
+# ---------- 标准管理代理 ----------
+standards:
+  # 进程内跑标准管线时生效；独立 standard-service 以 standard-service.yaml 为准
+  extract_max_workers: 3                  # 条文抽取 VLM 并发；可用 STANDARD_EXTRACT_MAX_WORKERS 覆盖
+  map_batch_size: 6                       # 草稿映射每批候选数
+  map_max_workers: 3                      # 草稿映射批次并行
+  standard_service:
+    enabled: true                         # true=/api/standards/*
+    timeout_sec: 900                      # 含切片+VLM+LLM，宜偏长
+
+# ---------- 内置 Demo UI ----------
+ui:
+  # 关闭「规则预检 → 结构化」（默认 true）
+  nl_rule_preflight_to_structured_enabled: true
+  # 若还想跳过「智能理解」门禁、录入后直接保存 NL（默认 true）
+  nl_rule_smart_validate_enabled: true
+
+  report_rerun_enabled: true             # 报告页是否开放「重跑」类入口
+  # 与 nl_overlap.semantic_enabled 同步暴露给前端（文案/提示）
+  nl_overlap_semantic_enabled: true
+
+# ---------- 规则包内重复/冲突（字面 + 可选语义；NL 与结构化统一按判定逻辑正文）----------
+# 字面：同名 / 同 scope 同正文；语义关闭时同 scope 正文不同 → 弱冲突
+# 语义开启：同 scope 正文不同 → 全量分批 LLM 判 same|overlap|complement|conflict|unrelated
+# 结构化正文取自 conditions[0].natural_language；配置键 batch_size 即设计稿中的 nl_overlap_batch_size
+nl_overlap:
+  semantic_enabled: true                  # 灰度：true=走 LLM 关系分类；false=仅字面+弱冲突
+  batch_size: 8                           # 每批送几条同 scope existing（控制 prompt 长度）
+  confidence_min: 0.75                    # 低于此置信度不展示
+  batch_concurrency: 1                    # 预留；当前串行分批
+
+# ---------- 解析轨下游 ----------
+parse:
+  orientation_service:
+    enabled: true                         # 解析前校正图纸方向；失败降级用原图
+    timeout_sec: 180
+    call_mode: path                       # path=共享盘 JSON；upload=multipart；auto=同 path
+  dimension_service:
+    # enabled=true：走 HTTP 远程服务；false：等同跳过标注轨（本机无进程内 fallback）
+    enabled: true
+    timeout_sec: 900
+    save_artifacts: true                  # 是否落盘标注中间产物供报告/调试
+  cad_parse_service:
+    # DWG/PRT 源图纸解析（CAD 专机）；gateway 上传 .dwg/.prt 后调用
+    enabled: true
+    base_url: http://10.0.62.20:18761     # DWG；可用 CAD_PARSE_SERVICE_URL 覆盖
+    prt_base_url: http://10.15.205.59:18762  # PRT；可用 CAD_PARSE_PRT_SERVICE_URL 覆盖
+    timeout_sec: 900                      # 含 CAD 导出 + 轮询
+    poll_interval_sec: 2.0                # 轮询间隔
+    api_prefix: /api/v1                   # 当前部署实例路径；设计文档形态见 api_style: legacy
+    api_style: deployed                   # deployed | legacy（/v1/parse/jobs）
+  text_extract_service:
+    enabled: true                         # true=HTTP；false=进程内 text_coord fallback
+    timeout_sec: 900
+  # 旁路文件解密（EST/CDG）；默认关闭。开启前须部署 deploy/file-crypto-service
+  # 审图上传与标准管理上传共用此开关（standard-service 须同样配置 parse.file_crypto）
+  file_crypto:
+    enabled: false                        # true=落盘后 inspect，密文则解密；明文进后续解析/切片
+    base_url: http://127.0.0.1:18074      # 可用 FILE_CRYPTO_SERVICE_URL 覆盖
+    timeout_sec: 120
+    keep_ciphertext: true                 # 保留上传密文；明文写到同批 plain/ 子目录
+    plaintext_subdir: plain
+    # extensions: [".dwg", ".prt", ".pdf"]  # 可选；省略=对已识别图纸后缀都尝试 inspect
+  skip_dimension_parse: false             # true=强制跳过标注轨（调试用）
+  skip_text_parse: false                  # true=强制跳过文本轨
+  # 以下仅 fallback（text_extract.enabled=false）时有意义；主路径由 text-extract 服务配置决定
+  text_coord_script: text_coord/003_layout_ocr_vlm_pipeline.py  # 相对 pipeline_all
+  layout_model_id: layout_rtdetr          # 与 text-extract / dimension 共用 registry
+  # layout_model_version: v4              # 可选钉死；默认 registry.active
+  text_raster_dpi: 150                    # PDF 光栅化 DPI
+
+# ---------- 网关 ARQ 队列（Redis DB 默认见 shared.queue，此处可覆盖）----------
+queue:
+  enabled: true                           # false=同步线程跑任务（仅调试）
+  worker_processes: 9                     # Worker 进程数；分轨审核建议 ≥2
+  max_jobs: 1                             # 每进程并发槽；保持 1，靠多进程提高吞吐
+  job_timeout_sec: 3600                   # 单个 ARQ job 超时
+
+# ---------- 智能识图 API（/api/recognize/*，不入审图任务列表）----------
+recognition:
+  enabled: true                           # false 时识图路由 404
+  jobs_dir: recognize_jobs                # 相对 data_dir
+  queue_name: recognition:queue           # 识图 ARQ 队列（审图默认 arq:queue）
+  worker_processes: 5                     # 识图 Worker 进程数；≥2 时 text/annotation 双轨可并行
+  max_jobs: 1                             # 每进程并发槽；与审图 queue 策略一致，靠多进程提吞吐
+  job_timeout_sec: 3600                   # 省略则沿用 queue.job_timeout_sec
+  batch_max_jobs: 50                      # POST /jobs/batch 单批上限；靠多子 job 入队吃满 worker
+
+logging:
+  file: logs/review.log                   # 相对 data_dir 或服务约定路径

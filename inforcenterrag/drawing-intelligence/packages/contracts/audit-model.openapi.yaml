@@ -1,0 +1,63 @@
+openapi: 3.0.3
+info:
+  title: audit-model-service
+  version: 0.1.0-draft
+  description: LLM 文本区域审核 + VLM 标注审核
+
+paths:
+  /health:
+    get:
+      summary: 健康检查
+      responses:
+        "200":
+          description: OK
+
+  /v1/audit/run:
+    post:
+      summary: 对单页 unified_drawing 执行规则审核
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuditRunRequest"
+      responses:
+        "200":
+          description: 审核报告
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewReport"
+
+components:
+  schemas:
+    AuditRunRequest:
+      type: object
+      required: [job_id, unified_drawing, rules]
+      properties:
+        job_id:
+          type: string
+        unified_drawing:
+          type: object
+          description: 同 unified-drawing.schema.json
+        rules:
+          type: array
+          items:
+            type: object
+        options:
+          type: object
+          properties:
+            vision_max_workers:
+              type: integer
+            vision_merge_examples:
+              type: boolean
+
+    ReviewReport:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+        summary:
+          type: object

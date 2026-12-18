@@ -1,0 +1,87 @@
+%% 智能审图 · 模块总览组合图
+%% 用途：只看模块级组合关系，调整模块相对位置时改此文件即可（建议 flowchart LR）。
+%% 各模块内部细节见 pipeline流程图.mmd
+%% 说明：Mermaid 预览为自动布局，若需自由拖拽请导出到 draw.io / Excalidraw。
+
+flowchart LR
+
+    subgraph M1_Input [一、输入模块]
+        direction TB
+        M1_PRT["prt / dwg"]
+        M1_PDF["PDF<br/>(矢量 / 扫描)"]
+        M1_OUT(("出口"))
+        M1_PRT --- M1_OUT
+        M1_PDF --- M1_OUT
+    end
+
+    subgraph M2_Parse [二、信息解析模块]
+        direction TB
+        M2_IN(("入口"))
+        M2_BODY["版面检测 · 文本区 · 标注区<br/>参数拆解"]
+        M2_OUT_TEXT(("文本 JSON"))
+        M2_OUT_ANNO(("标注数据"))
+        M2_OUT_PARAM(("参数字段"))
+        M2_IN --> M2_BODY
+        M2_BODY --> M2_OUT_TEXT & M2_OUT_ANNO & M2_OUT_PARAM
+    end
+
+    subgraph M3_Config [三、配置管理模块]
+        direction TB
+        M3_BODY["VLM 字段属性提取<br/>审查属性 schema"]
+        M3_OUT(("schema 出口"))
+        M3_BODY --> M3_OUT
+    end
+
+    subgraph M4_Rule [四、审核规则模块]
+        direction TB
+        M4_SWITCH{"构建方式"}
+        M4_MODEL["模型审核规则"]
+        M4_EDITOR["可解释型规则"]
+        M4_OUT_M(("模型规则"))
+        M4_OUT_E(("可解释规则"))
+        M4_SWITCH --> M4_MODEL --> M4_OUT_M
+        M4_SWITCH --> M4_EDITOR --> M4_OUT_E
+    end
+
+    subgraph M5_Standard [五、标准管理模块]
+        direction TB
+        M5_BODY["国标 / 企标文档<br/>切片 · 规则自创建"]
+        M5_OUT(("可选供给"))
+        M5_BODY --> M5_OUT
+    end
+
+    subgraph M6_ModelAudit [六、模型审核模块]
+        direction TB
+        M6_IN(("入口"))
+        M6_BODY["LLM 文本审核<br/>VLM 标注审核"]
+        M6_OUT(("审核结果"))
+        M6_IN --> M6_BODY --> M6_OUT
+    end
+
+    subgraph M7_ExplainAudit [七、可解释型审核模块]
+        direction TB
+        M7_IN(("入口"))
+        M7_BODY["确定性逻辑匹配"]
+        M7_OUT(("审核结果"))
+        M7_IN --> M7_BODY --> M7_OUT
+    end
+
+    AUDIT_SWITCH{"审核方式<br/>二选一"}
+
+    %% ===== 模块间组合（只连模块边界）=====
+    M1_OUT ==> M2_IN
+    M3_OUT ==>|schema| M2_BODY
+    M3_OUT ==>|属性列表| M4_EDITOR
+    M5_OUT -.->|可选| M4_MODEL
+
+    M2_OUT_TEXT & M2_OUT_ANNO ==> AUDIT_SWITCH
+    M2_OUT_PARAM ==> AUDIT_SWITCH
+    M4_OUT_M ==> AUDIT_SWITCH
+    M4_OUT_E ==> AUDIT_SWITCH
+
+    AUDIT_SWITCH -->|模型审核| M6_IN
+    AUDIT_SWITCH -->|可解释型| M7_IN
+
+    M2_OUT_TEXT & M2_OUT_ANNO -.->|模型路径数据| M6_IN
+    M2_OUT_PARAM & M4_OUT_E -.->|可解释路径| M7_IN
+    M4_OUT_M -.->|模型规则| M6_IN

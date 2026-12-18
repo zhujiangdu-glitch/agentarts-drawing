@@ -1,0 +1,30 @@
+{
+  "rule_id": "d7eefed8bdf3",
+  "name": "标题栏中的字段值的组成部分判定",
+  "rule_category": "natural_language",
+  "review_area": "title_block",
+  "text_audit_grain": "item",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-07-13T08:07:08+00:00",
+  "package_id": "1b481c3ff220",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "",
+  "updated_at": "2026-08-06T07:28:05+00:00",
+  "rule_type": "TEXT_AREA",
+  "target_area_or_class": "title_block",
+  "audit_prompt": "标题栏中必须存在“图号”标识，且图号值由两部分组成，第一部分由3位大写字母组成，第二部分由5位数字组成，这两部分通过“---”三个短横线连接；若“图号”标识不存在则判错，若图号值不符合组成规范也判错",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [],
+    "negative": []
+  },
+  "property": "图号",
+  "package_ids": [
+    "1b481c3ff220"
+  ]
+}

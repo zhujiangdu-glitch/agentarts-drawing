@@ -1,0 +1,381 @@
+# 尺寸类型匹配配置（供 dimension_classify 使用）
+# 类型 id / 中英文标签见 dimension_types.yaml
+#
+# 机器匹配字段：
+#   match_sources / yolo_classes / vlm_types / cad_types / ocr_regex /
+#   vlm_nonempty_fields / cad_nonempty_fields / vlm_prefix_regex /
+#   fallback_only / ocr_suppress_if
+# ocr_suppress_if：OCR 正则匹配前的互斥条件（任一满足则跳过该 type 的 ocr_regex）
+#   vlm_types / cad_types / yolo_classes / matched_type_ids（已命中类型 id，依赖 dimension_types 顺序）
+# match_sources：限定来源 OCR / YOLO / CAD，不写则各来源均参与匹配
+#
+# CAD JSON 约定（DWG 源图纸）：
+#   - 根节点含 type（如 linear_dimension / reference_dim / dimension）、raw_text
+#   - dimension：upper_val / lower_val / fit_code 等公差字段
+#
+# VLM JSON 约定（重构后）：
+#   - 各类根节点含 type、raw_text（原样可见文本）
+#   - dimension：VLM 仅 raw_text（LaTeX 叠放/±/配合）；结构化字段由 audit_engine 规则解析
+#   - gdt：feature / tolerance / datum
+#   - roughness：parameter_type / numeric_value / texture_direction
+#   - hole：raw_text（多行 \\n 分隔；旧版兼容 steps[] modifier/specification/depth）
+#   - datum：letter / direction；reference_dim / ted：value
+#   - section_view / detail_view：name / scale；weld_symbol：is_valid
+
+version: "1.0"
+
+matchers:
+  - type_id: dimension_tolerance
+    match_rules: |
+      涵盖对称公差、非对称公差与配合代号（公差带代号），命中条件满足其一即可：
+      1) OCR：含「±」对称公差（如 50±0.05、∅60±0.05）；
+      2) OCR：非对称偏差（如 +0.1/-0.05、LaTeX ^{+0.025}_{0}）；
+      3) OCR：基本尺寸（或 Φ+基本尺寸）后接公差带代号（如 46N6、30H7、Φ50H7/g6）；
+         字母为 ISO 白名单（见 ocr_regex；刻意排除 C/M/X/T，避免倒角/螺纹/乘号/厚度误检）；
+         须有数字基本尺寸，禁止裸「字母+数字」以免误标；
+         排除螺纹节距 M8×1、倒角 0.5X45° 等写法；
+      4) YOLO：检测类别为 尺寸公差（信任检测结果；误检属模型问题，分类侧不纠偏）；
+      5) VLM dimension：upper_val / lower_val / fit_code 任一非空（仅 type=dimension 或仅 base_value 不算公差）。
+      可与直径标注等符号类属性同时命中；双代号审核见审图项（须 / 或分数分隔，一大写一小写）。
+      已命中孔标注或螺纹时不另标尺寸公差（H7、-6H 等由 hole / thread 解析）。
+      角度可与尺寸公差同时命中（如 30°±0.5）；倒角乘角写法仍由配合正则排除。
+      中心孔 C 型（如 CM10L30/16.3）内片段不视为配合代号。
+    yolo_classes: [尺寸公差]
+    vlm_types: [dimension]
+    cad_types: [dimension]
+    # 仅公差语义字段；base_value 单独出现不构成尺寸公差
+    vlm_nonempty_fields: [upper_val, lower_val, fit_code]
+    cad_nonempty_fields: [upper_val, lower_val, fit_code]
+    ocr_regex:
+      # 对称公差
+      - "±"
+      # 非对称：+0.1/-0.05、+0.025/0
+      - "[+＋]\\s*\\d+(?:\\.\\d+)?\\s*/\\s*[-−－]?\\s*\\d+(?:\\.\\d+)?"
+      # LaTeX / 上下标偏差（有上偏差或显式下偏差即视为公差信号）
+      - "\\^\\{?\\+\\d"
+      - "_\\{?[-−]\\d"
+      # 基本尺寸 + 配合代号（必须有数字基本尺寸；JS 优先于 J；IGNORECASE）
+      # 白名单含 A/B/D/E/F/G/H/J/JS/K/N/P/R/S/U/V/Y/Z，排除 C/M/X/T
+      - "(?!.*M\\d+(?:\\.\\d+)?\\s*[xX×]\\s*\\d+(?:\\.\\d+)?)(?!.*\\d+(?:\\.\\d+)?\\s*[xX×]\\s*\\d+(?:\\.\\d+)?\\s*°)\\d+(?:\\.\\d+)?\\s*(?:JS|[ABDEFGHJKNPRSUVYZ])\\d{1,2}(?:\\s*/\\s*(?:JS|[ABDEFGHJKNPRSUVYZ])\\d{1,2})?"
+      # 直径符号 + 基本尺寸 + 配合代号（如 Φ50H7/g6）
+      - "(?!.*M\\d+(?:\\.\\d+)?\\s*[xX×]\\s*\\d+(?:\\.\\d+)?)(?!.*\\d+(?:\\.\\d+)?\\s*[xX×]\\s*\\d+(?:\\.\\d+)?\\s*°)[Φ∅⌀φ]\\s*\\d+(?:\\.\\d+)?\\s*(?:JS|[ABDEFGHJKNPRSUVYZ])\\d{1,2}(?:\\s*/\\s*(?:JS|[ABDEFGHJKNPRSUVYZ])\\d{1,2})?"
+    ocr_suppress_if:
+      vlm_types: [hole]
+      cad_types: [hole, thread]
+      yolo_classes: [孔标注]
+      matched_type_ids: [center_hole, hole, thread, chamfer]
+
+  - type_id: geometric_tolerance
+    match_rules: |
+      1) YOLO 检测类别为 形位公差；
+      2) VLM JSON type 为 gdt；
+      3) VLM gdt 字段 feature / tolerance / datum / raw_text 任一有内容（raw_text 为框格逐格原文，如 //|0.01|A）。
+    yolo_classes: [形位公差]
+    vlm_types: [gdt]
+    cad_types: [gdt]
+    vlm_nonempty_fields: [feature, tolerance, datum, raw_text]
+
+  - type_id: hole
+    match_rules: |
+      1) YOLO 检测类别为 孔标注；
+      2) VLM JSON type 为 hole（raw_text 为按物理行转写的完整原文，多行用 \\n；旧版兼容 steps[]）；
+      3) OCR 含深度符号 ↧、沉孔 ⌴、埋头 ⌵、沉孔/锪孔/贯穿等中文。
+      注：孔内螺纹、直径、角度由 hole 解析（segments），不再另标 thread / diameter / angle。
+      公制/管螺纹 M、Rc、Rp 在独立螺纹标注上仍由 thread 命中；EQS/均布 由 eqs 单独命中。
+    yolo_classes: [孔标注]
+    vlm_types: [hole]
+    cad_types: [hole]
+    ocr_regex:
+      - "[↧⌴⌵]"
+      - "沉孔|锪孔|埋头|贯穿"
+
+  - type_id: thread
+    match_rules: |
+      1) OCR 含公制螺纹 M+数字（如 M8、M10×1.5、12 xM5、4×M3）或管螺纹 Rc/Rp+数字；
+      2) CAD JSON type=thread 直接命中；
+      3) 可与中心孔 C 型等属性同时命中；已命中孔标注时不另标螺纹（螺纹孔由 hole 解析）；
+      4) 局部/剖视图比例（如 M10:1、4:1）不视为螺纹。
+    cad_types: [thread]
+    ocr_regex:
+      - "\\d+\\s*[xX×]\\s*M\\d+(?:\\.\\d+)?(?:\\s*[×xX]\\s*\\d+(?:\\.\\d+)?)?"
+      - "(?:^|[^A-Za-z])M\\d+(?:\\.\\d+)?(?![\\d:])"
+      - "Rc\\s*\\d"
+      - "Rp\\s*\\d"
+    ocr_suppress_if:
+      vlm_types: [detail_view, section_view, hole]
+      cad_types: [detail_view, section_view, hole]
+      yolo_classes: [局部视图名称, 剖视图名称, 孔标注]
+      matched_type_ids: [detail_view_name, section_view_name, hole]
+
+  - type_id: roughness
+    match_rules: |
+      1) YOLO 检测类别为 表面粗糙度；
+      2) VLM JSON type 为 roughness（parameter_type / numeric_value / texture_direction / raw_text）；
+      3) OCR 含 Ra+数值或「粗糙度」字样（如 Ra1.6）。
+    yolo_classes: [表面粗糙度]
+    vlm_types: [roughness]
+    cad_types: [roughness]
+    vlm_nonempty_fields: [parameter_type, numeric_value, raw_text]
+    ocr_regex: ["Ra\\s*[\\d.]+", "粗糙度"]
+
+  - type_id: diameter
+    match_rules: |
+      OCR/VLM 前缀或文本含直径符号：Φ、∅、⌀、φ（归一化后统一为 Φ），不含球直径 SΦ；
+      VLM dimension 的 prefix 为 Φ 或 数量-Φ 时亦可命中；
+      CAD JSON type=diameter 直接命中；
+      可与尺寸公差等属性同时命中；已命中孔标注时不另标直径（孔径由 hole 解析）；
+      与球直径、形位公差框格内 Φ 互斥。
+      单独一个 Φ/∅/⌀/φ（无后续数字）不构成直径标注，不命中本类型。
+    cad_types: [diameter]
+    ocr_regex:
+      - "(?<!S)Φ\\s*\\d"
+      - "\\d+-Φ"
+    vlm_prefix_regex: ["^Φ", "\\d+-Φ"]
+    ocr_suppress_if:
+      vlm_types: [gdt, hole]
+      cad_types: [gdt, hole]
+      yolo_classes: [形位公差, 孔标注]
+      matched_type_ids: [sphere_diameter, geometric_tolerance, hole]
+
+  - type_id: radius
+    match_rules: |
+      OCR 文本中 R 后紧跟数字（如 R38）；
+      VLM dimension 的 prefix 为 R 时亦可命中；
+      CAD JSON type=radius 直接命中；
+      排除 Ra（粗糙度）、Rc/Rp（管螺纹）、SR（球半径）、中心孔 A/B/R 型（如 R3.15/6.7）等写法；
+      与球半径、中心孔互斥。
+    cad_types: [radius]
+    ocr_regex:
+      - "(?:^|[^a-zA-Z])R(?=\\d)(?!\\d+(?:\\.\\d+)?\\s*/\\s*\\d)"
+    vlm_prefix_regex: ["^R"]
+    ocr_suppress_if:
+      yolo_classes: [中心孔符号]
+      matched_type_ids: [sphere_radius, center_hole]
+
+  - type_id: sphere_diameter
+    match_rules: |
+      OCR/VLM 前缀含球直径符号 SΦ（如 SΦ20）；
+      可与尺寸公差等属性同时命中；优先于普通直径标注。
+    ocr_regex: ["SΦ"]
+    vlm_prefix_regex: ["SΦ"]
+
+  - type_id: sphere_radius
+    match_rules: |
+      OCR 文本含球半径符号 SR 后接数字（如 SR10）；
+      VLM dimension 的 prefix 为 SR 时亦可命中；
+      可与尺寸公差等属性同时命中；优先于普通半径标注。
+    ocr_regex: ["SR(?=\\d)"]
+    vlm_prefix_regex: ["SR"]
+
+  - type_id: chamfer
+    match_rules: |
+      OCR 命中以下任一即视为倒角：
+      1) C+数字（如 C2、C1.5、C0.20）或「数字-C数字」（如 10-C0.20、2-C2）；
+      2) 宽度×角度°：数字 [xX×] 数字°（如 2x30°、0.5X45°；空格可有可无）；
+         可带数量前缀：数字 [xX×] 宽度 [xX×] 角度°（如 2x2x30°，最前为数量）；
+      3) 含「倒角」字样。
+      CAD JSON type=chamfer 直接命中。
+      排除剖面符号 A-C、C-C 等（C 前为字母不构成倒角）。
+      与角度互斥：乘号连接的「宽×角°」归倒角，不用「- / 处」连接的数量角度。
+    cad_types: [chamfer]
+    ocr_regex:
+      - "(?:^|[^A-Za-z\\-])C\\d"
+      - "\\d+-C\\d+(?:\\.\\d+)?"
+      - "\\d+(?:\\.\\d+)?\\s*[xX×]\\s*\\d+(?:\\.\\d+)?\\s*[xX×]\\s*\\d+(?:\\.\\d+)?\\s*°"
+      - "\\d+(?:\\.\\d+)?\\s*[xX×]\\s*\\d+(?:\\.\\d+)?\\s*°"
+      - "倒角"
+
+  - type_id: angle
+    match_rules: |
+      OCR 含度数符号 °，且与数字相邻（如 30°、2°）；
+      可带数量：数字-数字°（如 2-30°）或 数字处数字°（如 2处30°）；各段空格可有可无。
+      CAD JSON type=angle 直接命中。
+      已命中孔标注或倒角时不另标角度（孔内角度由 hole 解析；宽×角° 归倒角）。
+    cad_types: [angle]
+    ocr_regex:
+      - "\\d+(?:\\.\\d+)?\\s*处\\s*\\d+(?:\\.\\d+)?\\s*°"
+      - "\\d+(?:\\.\\d+)?\\s*[-－—]\\s*\\d+(?:\\.\\d+)?\\s*°"
+      - "\\d\\s*°"
+    ocr_suppress_if:
+      vlm_types: [hole]
+      cad_types: [hole]
+      yolo_classes: [孔标注]
+      matched_type_ids: [hole, chamfer]
+
+  - type_id: arc
+    match_rules: |
+      OCR 为独立弧长尺寸（⌒ 后接数字）；形位公差框格内轮廓度不命中（见 ocr_suppress_if）。
+    ocr_regex:
+      - "⌒\\s*\\d"
+      - "^⌒\\s*\\d"
+    ocr_suppress_if:
+      vlm_types: [gdt]
+      cad_types: [gdt]
+      yolo_classes: [形位公差]
+      matched_type_ids: [geometric_tolerance]
+
+  - type_id: square
+    match_rules: |
+      OCR 含正方形符号 □ 且后方接边长数字（如 □10、□ 15）；
+      单独 □ 或 □ 后无数字（如 □□业∥）不构成正方形标注。
+      VLM dimension 的 prefix 为 □ 时亦可命中。
+    ocr_regex: ["□\\s*\\d"]
+    vlm_prefix_regex: ["□"]
+
+  - type_id: linear_dimension
+    match_rules: |
+      OCR 仅为数字或小数（无符号、无 ±），表示一般长度/距离基本尺寸数字；
+      或纯数字后接极限后缀 min/max（如 3.56min、7max，OCR 常把 ′ 识成 min）。
+      已有 Φ/R 等前缀时不重复命中（直径/半径等类型优先）。
+      CAD JSON type=linear_dimension 直接命中。
+    cad_types: [linear_dimension, lineardimension]
+    ocr_regex:
+      - "^[\\d.]+$"
+      - "^\\d+(?:\\.\\d+)?(?:min|max)$"
+    ocr_suppress_if:
+      vlm_types: [roughness]
+      cad_types: [roughness]
+      yolo_classes: [表面粗糙度]
+      matched_type_ids: [roughness]
+
+  - type_id: thickness
+    match_rules: |
+      OCR 含板厚符号 t 后接数字（如 t3、t=5、t 5）或「厚度」字样；
+      排除 GB/T 标准号中的 /T（如 GB/T 4459.5）；
+      可与尺寸数字等属性同时命中；中心孔标注不标厚度。
+    ocr_regex:
+      - "(?<![A-Za-z/])t\\s*=?\\s*\\d"
+      - "厚度"
+    ocr_suppress_if:
+      matched_type_ids: [center_hole]
+
+  - type_id: section_view_name
+    match_rules: |
+      1) YOLO 检测类别为 剖视图名称；
+      2) VLM JSON type 为 section_view（name / scale / raw_text，如 剖面 A-A 1:2）；
+      3) OCR 整行匹配剖视图/断面视图名称的常见写法：
+         a) 字母-字母：如 A-A、B-B、C-C；
+         b) 字母 字母：如 A A、C C（剖面符被识为空格）；
+         仅匹配整行。不含分隔符的双字母（AA、AB 等）不作为剖视图名称，以免与基准代号等混淆。
+    yolo_classes: [剖视图名称]
+    vlm_types: [section_view]
+    cad_types: [section_view]
+    vlm_nonempty_fields: [name, raw_text]
+    ocr_regex:
+      - "^[A-Za-z]\\s*-\\s*[A-Za-z]$"
+      - "^[A-Za-z]\\s+[A-Za-z]$"
+      - "剖面"
+
+  - type_id: detail_view_name
+    match_rules: |
+      1) YOLO 检测类别为 局部视图名称（工程图上的放大图/局部详图名称）；
+      2) VLM JSON type 为 detail_view（name / scale / raw_text，如 I 4:1）；
+      3) OCR 含「放大」「局部」或 DETAIL 等局部放大图标识及视图编号。
+    yolo_classes: [局部视图名称]
+    vlm_types: [detail_view]
+    cad_types: [detail_view]
+    vlm_nonempty_fields: [name, raw_text]
+    ocr_regex: ["放大", "局部", "DETAIL", "DET"]
+
+  - type_id: reference_dimension
+    match_rules: |
+      1) YOLO 检测类别为 参考尺寸；
+      2) VLM JSON type 为 reference_dim（value 为括号内核心数值；raw_text 含完整原文如 2x(50.5)）；
+      3) OCR 尺寸被小括号 () 包裹（如 (50)、(12.5)），表示参考尺寸、不参与加工。
+    yolo_classes: [参考尺寸]
+    vlm_types: [reference_dim]
+    cad_types: [reference_dim]
+    vlm_nonempty_fields: [value, raw_text]
+    ocr_regex: ["\\(\\s*[\\d.]+\\s*\\)"]
+
+  - type_id: theoretically_exact_dimension
+    match_rules: |
+      1) YOLO 检测类别为 理论正确尺寸；
+      2) VLM JSON type 为 ted（value 为方框内核心数值；raw_text 含完整原文如 2-[30]）；
+      3) OCR 为被方框包裹的基本尺寸数字（理论正确尺寸 TED，加工以轮廓为准）。
+    yolo_classes: [理论正确尺寸]
+    vlm_types: [ted]
+    cad_types: [ted]
+    vlm_nonempty_fields: [value, raw_text]
+
+  - type_id: taper
+    match_rules: |
+      1) YOLO 检测类别为 锥度；
+      2) VLM JSON type 为 taper（ratio / raw_text / direction）；
+      3) OCR 含「锥度」字样、锥度写法 C1:n / 锥度 1:n，或 △ 后接数字/比例（须有锥度语境，单独 △ 或单独 1:n 不命中）；
+      4) 形位公差、剖视图/局部视图名称语境下 OCR 不生效（ocr_suppress_if）。
+    yolo_classes: [锥度]
+    vlm_types: [taper]
+    cad_types: [taper]
+    vlm_nonempty_fields: [ratio, raw_text]
+    ocr_regex:
+      - "锥度"
+      - "锥度\\s*1:\\s*\\d"
+    ocr_suppress_if:
+      vlm_types: [gdt, section_view, detail_view]
+      cad_types: [gdt, section_view, detail_view]
+      yolo_classes: [形位公差, 剖视图名称, 局部视图名称]
+      matched_type_ids: [geometric_tolerance, section_view_name, detail_view_name]
+
+  - type_id: slope
+    match_rules: |
+      1) YOLO 检测类别为 斜度（国标斜度符号标注；对应分类标签「斜度」，非形位公差框格中的倾斜度特征）；
+      2) VLM JSON type 为 slope（ratio / raw_text / direction）；
+      3) OCR 含「斜度」字样、∠1:n 或 斜度 1:n（单独 1:n 不命中）；
+      4) 形位公差、剖视图/局部视图名称语境下 OCR 不生效（ocr_suppress_if）。
+    yolo_classes: [斜度]
+    vlm_types: [slope]
+    cad_types: [slope]
+    vlm_nonempty_fields: [ratio, raw_text]
+    ocr_regex:
+      - "斜度"
+      - "∠\\s*1:\\s*\\d"
+      - "斜度\\s*1:\\s*\\d"
+    ocr_suppress_if:
+      vlm_types: [gdt, section_view, detail_view]
+      cad_types: [gdt, section_view, detail_view]
+      yolo_classes: [形位公差, 剖视图名称, 局部视图名称]
+      matched_type_ids: [geometric_tolerance, section_view_name, detail_view_name]
+
+  - type_id: weld_symbol
+    match_rules: |
+      1) YOLO 检测类别为 焊缝符号；
+      2) VLM JSON type 为 weld_symbol（含 reference_line_type、basic_symbol_above/below 等组成部分；旧版 is_valid 仍兼容）。
+    yolo_classes: [焊缝符号]
+    vlm_types: [weld_symbol]
+    cad_types: [weld_symbol]
+
+  - type_id: eqs
+    match_rules: |
+      OCR 文本含 EQS 或「均布」字样，表示孔组等间距均布标注（如 4-Φ6 EQS、均布）。
+      可与孔标注等属性同时命中。
+    ocr_regex: ["EQS", "均布"]
+
+  - type_id: center_hole
+    match_rules: |
+      1) YOLO 检测类别为 中心孔符号；
+      2) OCR 含「中心孔」字样，或 GB/T 145 标准代号写法：
+         A/B/R 型：A2.5/5.7、B3/7.5、2×R3.15/6.7（字母+导向孔直径/锥形孔端面直径）；
+         C 型：CM10L30/16.3（螺纹代号+螺纹长度/锥形孔端面直径）；
+         型式标签：A型、B型、R型、C型中心孔。
+    yolo_classes: [中心孔符号]
+    ocr_regex:
+      - "中心孔"
+      - "(?:中心孔\\s*)?[ABCR]型"
+      - "(?:中心孔\\s*)?[ABR]\\s*\\d+(?:\\.\\d+)?\\s*/\\s*\\d+(?:\\.\\d+)?"
+      - "C\\s*M?\\s*\\d+\\s*L\\s*\\d+\\s*/\\s*\\d+(?:\\.\\d+)?"
+      - "CM\\d+L\\d+/\\d+(?:\\.\\d+)?"
+
+  - type_id: datum
+    match_rules: |
+      1) YOLO 检测类别为 基准；
+      2) VLM JSON type 为 datum（letter 基准字母、direction 三角形指引方向：上/下/左/右/倾斜；raw_text 为框内字母原文）。
+    yolo_classes: [基准]
+    vlm_types: [datum]
+    cad_types: [datum]
+    vlm_nonempty_fields: [letter, direction, raw_text]
+
+  - type_id: unclassified
+    match_rules: |
+      当且仅当未命中属性池中其它任何属性时使用（兜底）。
+    fallback_only: true

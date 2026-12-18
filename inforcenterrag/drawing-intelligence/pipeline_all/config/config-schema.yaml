@@ -1,0 +1,25 @@
+# config-schema-service（:8072）专有配置
+# 职责：模板 PDF 上传、VLM 抽字段、审查属性 schema；gateway 代理 /api/template-config/*
+
+_include:
+  - shared.yaml
+  - shared.local.yaml
+
+# 与 review-gateway 共用 template_config 数据（相对 config_schema_service 包根）
+data_dir: ../drawing_review_service/data
+
+server:
+  host: 0.0.0.0
+  port: 8072                              # gateway template_config.config_schema_service.base_url
+
+# 与 review-gateway.parse.file_crypto 对齐；模板 PDF 密文也走旁路解密
+parse:
+  file_crypto:
+    enabled: false
+    base_url: http://127.0.0.1:18074      # 可用 FILE_CRYPTO_SERVICE_URL 覆盖
+    timeout_sec: 120
+    keep_ciphertext: true
+    plaintext_subdir: plain
+
+logging:
+  file: logs/config_schema.log            # VLM 抽字段使用 shared 中 vlm 配置

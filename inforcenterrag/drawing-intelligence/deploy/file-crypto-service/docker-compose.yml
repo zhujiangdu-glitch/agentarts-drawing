@@ -1,0 +1,25 @@
+# 可选：与宿主机 SO/lic/中间件联调。生产更推荐宿主机直接 run.sh。
+services:
+  file-crypto:
+    build: .
+    image: file-crypto-service:0.1.0
+    container_name: file-crypto-service
+    # 便于访问内网中间件；若不用 host，请自行配 DNS/路由
+    network_mode: host
+    environment:
+      FILE_CRYPTO_MODE: ${FILE_CRYPTO_MODE:-mock}
+      FILE_CRYPTO_PORT: "18074"
+      FILE_CRYPTO_SEC_URL: ${FILE_CRYPTO_SEC_URL:-}
+      FILE_CRYPTO_CLIENT_IP: ${FILE_CRYPTO_CLIENT_IP:-}
+      FILE_CRYPTO_LIB: /usr/lib/libfilelock900.so
+      FILE_CRYPTO_OUT: /var/tmp/file-crypto/out
+      FILE_CRYPTO_UPLOAD: /var/tmp/file-crypto/upload
+    volumes:
+      # 按需取消注释（native）：
+      # - /usr/lib/libfilelock900.so:/usr/lib/libfilelock900.so:ro
+      # - /opt/filelocklic.dat:/opt/filelocklic.dat:ro
+      - file_crypto_data:/var/tmp/file-crypto
+    restart: unless-stopped
+
+volumes:
+  file_crypto_data:

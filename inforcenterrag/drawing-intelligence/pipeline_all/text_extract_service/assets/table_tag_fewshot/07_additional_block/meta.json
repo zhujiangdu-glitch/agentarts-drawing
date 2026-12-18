@@ -1,0 +1,17 @@
+{
+  "id": "fs_tag_07",
+  "tags": [
+    "additional_block"
+  ],
+  "tags_zh": [
+    "附加栏"
+  ],
+  "note": "两张变体：档案登记竖条 + 签署格竖条；均为独立附加栏裁片",
+  "crop_files": [
+    "image1.png",
+    "image_2.png"
+  ],
+  "status": "ready",
+  "exclude_from_eval": true,
+  "in_shot_set": true
+}

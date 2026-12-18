@@ -1,0 +1,37 @@
+{
+  "rule_id": "5df86c8d508e",
+  "name": "半径标注中半径大小的判定",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "radius",
+  "audit_prompt": "半径符号后的数值大于8",
+  "enabled": true,
+  "severity": "ERROR",
+  "batch_size": 1,
+  "version": 1,
+  "created_at": "2026-07-13T06:49:28+00:00",
+  "package_id": "67ca9a8d4b90",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "audit_conditions": [],
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/5df86c8d508e/positive/img_v3_0213j_a7c2e52e-c270-42a7-ab08-b80fb7a4e8eg.jpg",
+        "description": "半径符号后的数值为8.5大于8，这是半径符号后的数值大于8的正例示例"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/5df86c8d508e/negative/img_v3_0213j_8cb8eb63-dd38-41f6-b168-bd9a446baafg.jpg",
+        "description": "半径符号后的数值为5小于8，这是半径符号后的数值大于8的反例示例"
+      }
+    ]
+  },
+  "package_ids": [
+    "67ca9a8d4b90"
+  ]
+}

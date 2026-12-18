@@ -1,0 +1,175 @@
+%% 智能审图 · 详图（模块内部 + 模块间接口连线）
+%% 模块级组合 / 调整布局 → 见 pipeline流程图-总览组合.mmd
+%% 约定：IN_* = 模块入口，OUT_* = 模块出口；「模块间连线」段只连接跨模块接口。
+
+flowchart TD
+
+    %% ================= 一、输入模块 =================
+    subgraph Input_Module [一、输入模块]
+        direction TB
+        IN_PRT("prt 源图纸")
+        IN_DWG("dwg 源图纸")
+        IN_PDF("PDF 图纸<br/>(矢量 PDF / 扫描 PDF)")
+        OUT_Input_PDF(("→ 解析模块"))
+        IN_PRT --> OUT_Input_CAD(("CAD 解析支路"))
+        IN_DWG --> OUT_Input_CAD
+        IN_PDF --> OUT_Input_PDF
+    end
+
+    %% ================= 二、信息解析模块 =================
+    subgraph Parsing_Module [二、信息解析模块]
+        direction TB
+        IN_Parse_PDF(("← PDF 入口"))
+
+        CAD_API("CAD 软件接口直接解析")
+        ODA_API("ODA 服务解析")
+
+        Layout_Shared("版面检测（共用）<br/>table / note / drawing 等区域")
+
+        subgraph Text_Path [文本区域解析]
+            direction TB
+            Text_Crop("table / note 裁切")
+            Text_OCR("OCR：文本行 + 行级坐标")
+            Text_VLM("VLM 四块字段结构化")
+            Text_Coord("坐标回写（可解释型）")
+            JSON_Data("文本区域结构化 JSON")
+            Text_Crop --> Text_OCR --> Text_VLM --> Text_Coord --> JSON_Data
+        end
+
+        subgraph Anno_Path [标注信息解析 · 视觉通路]
+            direction TB
+            Draw_Crop("drawing 区裁切")
+            Branch_Obj("目标检测：特殊标注框 + 类别")
+            Branch_OCR("OCR 并行：标注内文本")
+            Anno_VLM("VLM 参数提取")
+            Fusion("后处理融合（可解释型）")
+            Anno_Data("标注信息结构化数据")
+            Draw_Crop --> Branch_Obj & Branch_OCR
+            Branch_Obj --> Anno_VLM
+            Branch_OCR --> Anno_VLM
+            Anno_VLM --> Fusion --> Anno_Data
+        end
+
+        IN_Config_Schema(("← 配置 schema"))
+        Param_Split("参数拆解")
+        Param_Fields("拆解后参数字段集")
+
+        Drawing_Area("第三部分：绘图区图元 / 特征")
+        Unknown("?")
+
+        OUT_Parse_Text(("→ 文本 JSON"))
+        OUT_Parse_Anno(("→ 标注数据"))
+        OUT_Parse_Params(("→ 参数字段"))
+
+        IN_Parse_PDF --> Layout_Shared
+        Layout_Shared --> Text_Crop
+        Layout_Shared --> Draw_Crop
+        JSON_Data --> OUT_Parse_Text
+        Anno_Data --> OUT_Parse_Anno
+        IN_Config_Schema --> Param_Split
+        JSON_Data --> Param_Split
+        Anno_Data --> Param_Split
+        Param_Split --> Param_Fields --> OUT_Parse_Params
+        IN_Parse_PDF --> Drawing_Area --> Unknown
+    end
+
+    %% ================= 三、配置管理模块 =================
+    subgraph Config_Module [三、配置管理模块]
+        direction TB
+        Config_VLM("VLM 提取字段属性<br/>标题栏 / 明细栏 / 变更栏")
+        Attr_Schema("审查属性 schema 库")
+        Schema_Example("例：标题栏→图幅/图号<br/>标注→公差→基准值/上下公差")
+        OUT_Config_Schema(("→ schema / 属性列表"))
+        Config_VLM --> Attr_Schema --- Schema_Example --> OUT_Config_Schema
+    end
+
+    %% ================= 四、审核规则模块 =================
+    subgraph Rule_Module [四、审核规则模块]
+        direction TB
+        IN_Config_Attr(("← 属性可选列表"))
+        Rule_Mode{"规则构建方式"}
+        Model_Rule("模型审核规则<br/>语义描述 + few_shot")
+        Editor_Rule("可解释型规则<br/>区域 + 属性 + 条件 + 期望值")
+        Text_Rule_M("文本 · 模型")
+        Anno_Rule_M("标注 · 模型")
+        Text_Rule_E("文本 · 可解释型")
+        Anno_Rule_E("标注 · 可解释型")
+        OUT_Rule_Model(("→ 模型规则"))
+        OUT_Rule_Explain(("→ 可解释规则"))
+        OUT_Rule_Mode(("→ 审核方式"))
+
+        Rule_Mode -->|模型审核| Model_Rule
+        Rule_Mode -->|可解释型| Editor_Rule
+        IN_Config_Attr --> Editor_Rule
+        Model_Rule --> Text_Rule_M & Anno_Rule_M --> OUT_Rule_Model
+        Editor_Rule --> Text_Rule_E & Anno_Rule_E --> OUT_Rule_Explain
+        Rule_Mode --> OUT_Rule_Mode
+    end
+
+    %% ================= 五、标准管理模块 =================
+    subgraph Standard_Module [五、标准管理模块]
+        direction TB
+        Upload_Docs("上传国标 / 企标 / 说明文档")
+        Doc_Layout("版面检测 · 章节标签")
+        Doc_Chunk("按章节切片")
+        Auto_Rule_Gen("规则自创建")
+        OUT_Standard(("→ 可选供给模型规则"))
+        Upload_Docs --> Doc_Layout --> Doc_Chunk --> Auto_Rule_Gen --> OUT_Standard
+    end
+
+    %% ================= 六、模型审核模块 =================
+    subgraph Model_Audit_Module [六、模型审核模块]
+        direction TB
+        IN_Audit_Mode(("← 审核方式"))
+        IN_Parse_Text_M(("← 文本 JSON"))
+        IN_Parse_Anno_M(("← 标注数据"))
+        IN_Rule_Model(("← 模型规则"))
+
+        Task_Text{"文本类审核"}
+        Combine_Text("JSON + 规则 + Prompt")
+        LLM_Review("LLM 审核")
+        Task_Anno{"标注类审核"}
+        Combine_Anno("切图 + 规则 + Prompt")
+        VLM_Review("VLM 审核")
+        OUT_Result_Model(("→ 模型审核结果"))
+
+        IN_Parse_Text_M --> Task_Text --> Combine_Text --> LLM_Review
+        IN_Parse_Anno_M --> Task_Anno --> Combine_Anno --> VLM_Review
+        IN_Rule_Model --> Combine_Text & Combine_Anno
+        IN_Audit_Mode --> Task_Text & Task_Anno
+        LLM_Review & VLM_Review --> OUT_Result_Model
+    end
+
+    %% ================= 七、可解释型审核模块 =================
+    subgraph Explainable_Audit_Module [七、可解释型审核模块]
+        direction TB
+        IN_Audit_Mode_E(("← 审核方式"))
+        IN_Parse_Params(("← 参数字段"))
+        IN_Rule_Explain(("← 可解释规则"))
+        Combine_Explain("参数字段 + 规则")
+        Logic_Audit("确定性逻辑匹配")
+        OUT_Result_Explain(("→ 可解释审核结果"))
+        IN_Parse_Params --> Combine_Explain
+        IN_Rule_Explain --> Combine_Explain
+        IN_Audit_Mode_E --> Combine_Explain
+        Combine_Explain --> Logic_Audit --> OUT_Result_Explain
+    end
+
+    %% ================= 模块间组合连线（仅接口） =================
+
+    OUT_Input_PDF ==> IN_Parse_PDF
+    OUT_Input_CAD --> CAD_API & ODA_API
+
+    OUT_Config_Schema ==>|schema| IN_Config_Schema
+    OUT_Config_Schema ==>|属性列表| IN_Config_Attr
+
+    OUT_Standard -.->|可选| Model_Rule
+
+    OUT_Parse_Text ==> IN_Parse_Text_M
+    OUT_Parse_Anno ==> IN_Parse_Anno_M
+    OUT_Parse_Params ==> IN_Parse_Params
+
+    OUT_Rule_Model ==> IN_Rule_Model
+    OUT_Rule_Explain ==> IN_Rule_Explain
+    OUT_Rule_Mode ==>|模型审核| IN_Audit_Mode
+    OUT_Rule_Mode ==>|可解释型| IN_Audit_Mode_E

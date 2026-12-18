@@ -1,0 +1,39 @@
+{
+  "rule_id": "3f95fb5134f5",
+  "name": "焊缝的焊脚尺寸大小判定",
+  "rule_category": "natural_language",
+  "review_area": "drawing_area",
+  "text_audit_grain": "area",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-07-13T07:18:50+00:00",
+  "package_id": "1853904812c4",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "",
+  "updated_at": "2026-08-21T09:54:58+00:00",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "weld_symbol",
+  "audit_prompt": "焊缝类型的左侧出现的字母K和数字（字母K可以省略），该数字为焊脚尺寸，要求焊脚尺寸大于3，小于3则判错，如果出现的是其他字母，如α、β，后面的数字不是焊脚尺寸，不能用于焊脚大小判断",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/3f95fb5134f5/positive/屏幕截图 2026-07-14 153814.png",
+        "description": "焊脚尺寸为5，大于3"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/3f95fb5134f5/negative/屏幕截图 2026-07-14 154322.png",
+        "description": "焊脚尺寸为2，小于3"
+      }
+    ]
+  },
+  "package_ids": [
+    "1853904812c4"
+  ]
+}

@@ -1,0 +1,5 @@
+# 出厂 builtin 入库；本机 _local / 旧 config.json 不入库
+*
+!/.gitignore
+!/README.md
+!/config.builtin.json

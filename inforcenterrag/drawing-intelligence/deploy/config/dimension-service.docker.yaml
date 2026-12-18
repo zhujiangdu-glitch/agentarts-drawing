@@ -1,0 +1,27 @@
+# Docker Compose：dimension-service（标注提取）
+# 与 gateway / text-extract 共用 data 卷，便于 /v1/jobs 读页图共享路径
+_include: ../../pipeline_all/config/dimension-service.yaml
+
+server:
+  host: 0.0.0.0
+  port: 8068
+
+# 版面/符号推理在 ai-model-service；勿写回本服务造成 /v1/drawing/layout 404
+layout_detection:
+  api_mode: upload
+  # api_base_url 省略 → loader 用 AI_MODEL_SERVICE_URL / shared
+
+# 微调 dimension_ocr_rec/v3 用更高版 Paddle 导出，与镜像 paddle==3.0.0 不兼容会报 strides；
+# 出厂先走官方 PP-OCRv5_server_rec（null）；现场重导兼容权重后再改回 dimension_ocr_rec
+ocr:
+  text_recognition_model_name: PP-OCRv5_server_rec
+  text_recognition_model_id: null
+
+queue:
+  enabled: true
+  # Redis DB/3：与 gateway=/1、text-extract=/2 隔离
+  redis_url: redis://redis:6379/3
+  # 容器内多进程共享同一 mem_limit；docker 默认 1，避免单容器内抢内存
+  worker_processes: 1
+  max_jobs: 1
+  job_timeout_sec: 3600

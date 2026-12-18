@@ -1,0 +1,28 @@
+{
+  "rule_id": "b0ed694cbd92",
+  "name": "明细栏字段判定",
+  "rule_type": "TEXT_AREA",
+  "target_area_or_class": "bom",
+  "audit_prompt": "明细表中要求必须有“重量”标识，且要求\"单件重量\"值的小数点位数等于1，\"总计重量\"值规范不做要求；若没有“单件重量”标识或者“单件重量”值的小数点位数不等于1则判错; \n注：重量和质量是一个语义，不用纠结；",
+  "enabled": true,
+  "severity": "ERROR",
+  "batch_size": 1,
+  "version": 1,
+  "created_at": "2026-07-13T08:03:17+00:00",
+  "package_id": "4dd0bb345dbd",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "audit_conditions": [],
+  "text_audit_grain": "item",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [],
+    "negative": []
+  },
+  "package_ids": [
+    "4dd0bb345dbd"
+  ]
+}

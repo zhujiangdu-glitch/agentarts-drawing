@@ -1,0 +1,33 @@
+# orientation-service（:8069）入口配置
+# 职责：图纸方向检测与校正（版面 table/note 多区域投票 + PP-LCNet_x1_0_doc_ori）
+# 用法：export PIPELINE_CONFIG=.../pipeline_all/config/orientation-service.yaml
+
+_include:
+  - ../orientation_service/config/default.yaml
+
+server:
+  host: 0.0.0.0
+  port: 8069
+
+storage:
+  base_dir: data
+
+layout_service:
+  mode: upload                      # URL 见 shared.yaml AI_MODEL_SERVICE_URL
+  conf: 0.5
+  timeout_sec: 180
+
+vote:
+  top_k: 5
+  classes: [table, note]
+  box_pad: 8
+
+paddle:
+  inference: http
+  model_name: PP-LCNet_x1_0_doc_ori
+
+output:
+  upright_filename: page_upright.png
+
+logging:
+  file: orientation_service.log

@@ -1,0 +1,150 @@
+openapi: 3.0.3
+info:
+  title: audit-engine-service
+  version: 0.1.0-draft
+  description: |
+    结构化规则（rule_category=structured）的可解释代码审核。
+    自然语言规则请使用 audit-model-service。
+
+paths:
+  /health:
+    get:
+      summary: 健康检查
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string
+
+  /v1/rule-editor/schema:
+    get:
+      summary: 绘图区规则编辑器 Schema（drawing_audit_parameter_schema.yaml）
+      responses:
+        "200":
+          description: meta / ruleEditor / dimensionTypes
+        "500":
+          description: schema 加载失败
+
+  /v1/rule-editor/schema/version:
+    get:
+      summary: 绘图区规则编辑器 Schema 版本
+      responses:
+        "200":
+          description: "{ version }"
+
+  /v1/rule-editor/text-schema:
+    get:
+      summary: 文本区规则编辑器 Schema（text_audit_parameter_schema.yaml）
+      responses:
+        "200":
+          description: meta / fieldLibrary / ruleEditor
+        "500":
+          description: schema 加载失败
+
+  /v1/audit/run:
+    post:
+      summary: 对 unified_drawing + 结构化规则执行代码审核
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuditRunRequest"
+      responses:
+        "200":
+          description: 审核报告（与 gateway ReviewReport 对齐）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewReport"
+        "400":
+          description: 参数或规则错误
+        "500":
+          description: 引擎执行失败
+
+components:
+  schemas:
+    AuditRunRequest:
+      type: object
+      required: [unified_drawing, rule_ids]
+      properties:
+        job_id:
+          type: string
+        job_label:
+          type: string
+        unified_drawing:
+          type: object
+          description: 同 unified-drawing.schema.json（含 text_areas / annotations）
+        rule_ids:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          description: 结构化规则 ID 列表（由 gateway 从 registry 展开）
+        page_1based:
+          type: integer
+          description: 页码（1-based），默认 1
+
+    ReviewReport:
+      type: object
+      properties:
+        overall_status:
+          type: string
+          enum: [PASS, FAIL]
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditResult"
+        summary:
+          type: object
+          properties:
+            total_rules:
+              type: integer
+            passed:
+              type: integer
+            failed:
+              type: integer
+
+    AuditResult:
+      type: object
+      properties:
+        rule_id:
+          type: string
+        rule_name:
+          type: string
+        rule_type:
+          type: string
+        target:
+          type: string
+        severity:
+          type: string
+        audit_status:
+          type: string
+          enum: [PASS, FAIL]
+        issue_list:
+          type: array
+          items:
+            type: object
+        item_details:
+          type: array
+          items:
+            type: object
+        audit_summary:
+          type: string
+        modification_suggestion:
+          type: string
+        audit_engine:
+          type: string
+          description: 固定为 code（代码审核）
+          enum: [code]
+        elapsed_sec:
+          type: number
+        package_id:
+          type: string

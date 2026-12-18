@@ -1,0 +1,37 @@
+{
+  "rule_id": "b6c3cbeaddbe",
+  "name": "球半径标注中球半径大小的判定",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "sphere_radius",
+  "audit_prompt": "球半径符号后的数值大于10",
+  "enabled": true,
+  "severity": "ERROR",
+  "batch_size": 1,
+  "version": 1,
+  "created_at": "2026-07-13T06:51:26+00:00",
+  "package_id": "67ca9a8d4b90",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "audit_conditions": [],
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/b6c3cbeaddbe/positive/img_v3_0213j_bdc82d31-5991-42c6-9e0f-a9d87b863b9g.jpg",
+        "description": "球半径符号后的数值为100大于10，这是球半径符号后的数值大于10的正例示例"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/b6c3cbeaddbe/negative/img_v3_0213j_dc825ca0-b19c-434b-b70b-e5e9adbc50eg.jpg",
+        "description": "球半径符号后的数值为4小于10，这是球半径符号后的数值大于10的反例示例"
+      }
+    ]
+  },
+  "package_ids": [
+    "67ca9a8d4b90"
+  ]
+}

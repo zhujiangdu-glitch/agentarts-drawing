@@ -1,0 +1,20 @@
+# 仅加密 layout_rtdetr v6（Paddle RT-DETR best_model.pdparams）
+# 信封 model_id=layout_rtdetr_paddle_v3（License Server 独立 DEK，不影响 v5 回滚）
+
+master_key: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+drawing_intelligence_root: "../drawing-intelligence"
+ai_model_service_root: "../ai-model-service"
+license_server_root: "../license_server"
+
+models:
+  layout_rtdetr_paddle_v3:
+    version: v6
+    key_id: layout-rtdetr-paddle-v3-key-001
+    source: model_weights/layout_rtdetr/v6/best_model.pdparams
+    destination: model_weights/layout_rtdetr/v6/model.pdparams.enc
+
+license_store:
+  path: data/license_store.json
+
+remove_plaintext: true

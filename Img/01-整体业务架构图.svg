@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="560" viewBox="0 0 760 560">
+  <title>整体业务架构</title>
+  <desc>工程图识图智能体位于业务调用方和下游使用之间，并调用版面检测、视觉模型和尺寸识别。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF"/>
+  <text x="36" y="36" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="20" font-weight="600" fill="#111111">整体业务架构</text>
+  <text x="36" y="60" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">识图位于调用与使用之间</text>
+  <g>
+  <rect x="40" y="92" width="680" height="76" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="68" cy="130.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="68" y="135.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">1</text>
+  <text x="92" y="122" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">业务调用方</text>
+  <text x="92" y="144" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">上传图纸，发起识图</text>
+</g>
+<line x1="380.0" y1="168" x2="380.0" y2="208" stroke="#666666" stroke-width="1.5"/>
+<g>
+  <rect x="40" y="208" width="680" height="76" rx="8" fill="#E7F0FA" stroke="#1B4F82" stroke-width="1.5"/>
+  <circle cx="68" cy="246.0" r="12" fill="#E7F0FA" stroke="#1B4F82" stroke-width="1.5"/>
+  <text x="68" y="251.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#12375C">2</text>
+  <text x="92" y="238" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#12375C">识图智能体</text>
+  <text x="92" y="260" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">本段，产出 drawing 与 text</text>
+</g>
+<line x1="380.0" y1="284" x2="380.0" y2="324" stroke="#666666" stroke-width="1.5"/>
+<g>
+  <rect x="40.0" y="324" width="216.0" height="76" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="68.0" cy="362.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="68.0" y="367.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">3</text>
+  <text x="92.0" y="354" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">版面检测</text>
+  <text x="92.0" y="376" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">远程检测服务</text>
+</g>
+<g>
+  <rect x="272.0" y="324" width="216.0" height="76" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="300.0" cy="362.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="300.0" y="367.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">4</text>
+  <text x="324.0" y="354" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">视觉模型</text>
+  <text x="324.0" y="376" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">表格打标与抽取</text>
+</g>
+<g>
+  <rect x="504.0" y="324" width="216.0" height="76" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="532.0" cy="362.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="532.0" y="367.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">5</text>
+  <text x="556.0" y="354" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">尺寸识别</text>
+  <text x="556.0" y="376" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">绘图区远程流水线</text>
+</g>
+<line x1="380.0" y1="400" x2="380.0" y2="456" stroke="#666666" stroke-width="1.5"/>
+<g>
+  <rect x="40" y="456" width="680" height="76" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="68" cy="494.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="68" y="499.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">6</text>
+  <text x="92" y="486" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">下游使用</text>
+  <text x="92" y="508" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">读取 drawing 与 text</text>
+</g>
+</svg>

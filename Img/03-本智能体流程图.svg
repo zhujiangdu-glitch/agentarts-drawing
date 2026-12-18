@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="712" viewBox="0 0 820 712">
+  <title>本智能体流程</title>
+  <desc>本智能体从上传图纸开始。文本路径经过渲染、版面检测、裁剪和表格识别；尺寸路径并行产出 drawing；最后汇总为 drawing 与 text。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF"/>
+  <text x="36" y="36" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="20" font-weight="600" fill="#111111">本智能体流程</text>
+  <text x="36" y="60" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">整体流程的识图一环</text>
+  <g>
+  <rect x="40" y="92" width="740" height="72" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="68" cy="128.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="68" y="133.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">1</text>
+  <text x="92" y="122" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">上传图纸</text>
+  <text x="92" y="144" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">得到 file_id</text>
+</g>
+<line x1="410.0" y1="164" x2="410.0" y2="182" stroke="#666666" stroke-width="1.5"/>
+<line x1="270.0" y1="182" x2="652.0" y2="182" stroke="#666666" stroke-width="1.5"/>
+<line x1="270.0" y1="182" x2="270.0" y2="200" stroke="#666666" stroke-width="1.5"/>
+<line x1="652.0" y1="182" x2="652.0" y2="200" stroke="#666666" stroke-width="1.5"/>
+<g>
+  <rect x="40" y="200" width="460" height="72" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="68" cy="236.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="68" y="241.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">2</text>
+  <text x="92" y="230" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">渲染</text>
+  <text x="92" y="252" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">图纸转为页面图像</text>
+</g>
+<line x1="270.0" y1="272" x2="270.0" y2="292" stroke="#666666" stroke-width="1.5"/>
+<g>
+  <rect x="40" y="292" width="460" height="72" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="68" cy="328.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="68" y="333.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">3</text>
+  <text x="92" y="322" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">版面检测</text>
+  <text x="92" y="344" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">检出表格与注释框</text>
+</g>
+<line x1="270.0" y1="364" x2="270.0" y2="384" stroke="#666666" stroke-width="1.5"/>
+<g>
+  <rect x="40" y="384" width="460" height="72" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="68" cy="420.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="68" y="425.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">4</text>
+  <text x="92" y="414" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">裁剪</text>
+  <text x="92" y="436" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">按框切出区域</text>
+</g>
+<line x1="270.0" y1="456" x2="270.0" y2="476" stroke="#666666" stroke-width="1.5"/>
+<g>
+  <rect x="40" y="476" width="460" height="72" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="68" cy="512.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="68" y="517.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">5</text>
+  <text x="92" y="506" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">表格识别</text>
+  <text x="92" y="528" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">打标、抽取，计 Token</text>
+</g>
+<g>
+  <rect x="524" y="200" width="256" height="72" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="552" cy="236.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="552" y="241.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">2</text>
+  <text x="576" y="230" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">尺寸识别</text>
+  <text x="576" y="252" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">与文本路径并行</text>
+</g>
+<line x1="652.0" y1="272" x2="652.0" y2="576" stroke="#666666" stroke-width="1.5"/>
+<line x1="270.0" y1="548" x2="270.0" y2="576" stroke="#666666" stroke-width="1.5"/>
+<line x1="270.0" y1="576" x2="652.0" y2="576" stroke="#666666" stroke-width="1.5"/>
+<line x1="410.0" y1="576" x2="410.0" y2="604" stroke="#666666" stroke-width="1.5"/>
+<g>
+  <rect x="40" y="604" width="740" height="72" rx="8" fill="#E7F0FA" stroke="#1B4F82" stroke-width="1.5"/>
+  <circle cx="68" cy="640.0" r="12" fill="#E7F0FA" stroke="#1B4F82" stroke-width="1.5"/>
+  <text x="68" y="645.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#12375C">6</text>
+  <text x="92" y="634" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#12375C">汇总</text>
+  <text x="92" y="656" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">drawing 与 text</text>
+</g>
+</svg>

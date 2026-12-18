@@ -1,0 +1,111 @@
+# 工程图尺寸标注类型列表（权威类型定义）
+# 匹配规则见 dimension_type_matchers.yaml
+#
+# 每条标注可命中多个类型；未命中任何 matcher 时使用 unclassified。
+
+version: "1.1"
+
+types:
+  - id: center_hole
+    label_zh: 中心孔符号
+    label_en: center_hole
+
+  - id: geometric_tolerance
+    label_zh: 形位公差
+    label_en: geometric_tolerance
+
+  - id: hole
+    label_zh: 孔标注
+    label_en: hole
+
+  - id: thread
+    label_zh: 螺纹
+    label_en: thread
+
+  - id: dimension_tolerance
+    label_zh: 尺寸公差
+    label_en: dimension_tolerance
+
+  - id: roughness
+    label_zh: 表面粗糙度
+    label_en: roughness
+
+  - id: sphere_diameter
+    label_zh: 球直径
+    label_en: sphere_diameter
+
+  - id: diameter
+    label_zh: 直径标注
+    label_en: diameter
+
+  - id: sphere_radius
+    label_zh: 球半径
+    label_en: sphere_radius
+
+  - id: radius
+    label_zh: 半径标注
+    label_en: radius
+
+  - id: chamfer
+    label_zh: 倒角标注
+    label_en: chamfer
+
+  - id: angle
+    label_zh: 角度标注
+    label_en: angle
+
+  - id: arc
+    label_zh: 弧长标注
+    label_en: arc
+
+  - id: square
+    label_zh: 正方形标注
+    label_en: square
+
+  - id: linear_dimension
+    label_zh: 尺寸数字
+    label_en: linear_dimension
+
+  - id: thickness
+    label_zh: 厚度
+    label_en: thickness
+
+  - id: section_view_name
+    label_zh: 剖视图名称
+    label_en: section_view_name
+
+  - id: detail_view_name
+    label_zh: 放大图名称
+    label_en: detail_view_name
+
+  - id: reference_dimension
+    label_zh: 参考尺寸
+    label_en: reference_dimension
+
+  - id: theoretically_exact_dimension
+    label_zh: 理论正确尺寸
+    label_en: theoretically_exact_dimension
+
+  - id: taper
+    label_zh: 锥度
+    label_en: taper
+
+  - id: slope
+    label_zh: 斜度
+    label_en: slope
+
+  - id: weld_symbol
+    label_zh: 焊缝符号
+    label_en: weld_symbol
+
+  - id: eqs
+    label_zh: 均布
+    label_en: eqs
+
+  - id: datum
+    label_zh: 基准
+    label_en: datum
+
+  - id: unclassified
+    label_zh: 未分类
+    label_en: unclassified

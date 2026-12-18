@@ -1,0 +1,15 @@
+{
+  "id": "fs_tag_05",
+  "tags": [
+    "title_block"
+  ],
+  "tags_zh": [
+    "标题栏"
+  ],
+  "note": "停用：几乎只有标题栏（无变更、无明细）在目标图纸中不存在",
+  "crop_files": [],
+  "status": "skipped",
+  "exclude_from_eval": true,
+  "in_shot_set": false,
+  "optional": true
+}

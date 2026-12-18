@@ -1,0 +1,48 @@
+# Run Manifest 模板 — 复制至 eval/runs/{run_id}/manifest.yaml 后填写
+
+run_id: ""
+created_at: ""
+description: ""
+baseline_run_id: ""          # 对比实验时填写
+
+git:
+  repo: drawing_review_service
+  commit: ""
+  dirty: null
+
+models:
+  llm:
+    api_base: ""
+    model_name: ""
+    prompt_version: ""       # 或 prompt_hash
+  vlm:
+    api_base: ""
+    model_name: ""
+    prompt_version: ""
+  dimension_service:
+    base_url: ""
+    schema_version: ""
+
+rules:
+  package_id: ""
+  rule_ids: []
+  rules_hash: ""
+
+dataset:
+  dataset_id: ""
+  split: ""                  # smoke | dev | holdout
+  drawing_count: null
+  page_count: null
+
+parse_config:
+  skip_text_parse: null
+  skip_dimension_parse: null
+  text_coord_script: ""
+  layout_model_id: ""          # 默认 layout_rtdetr（model_weights/registry.yaml）
+  layout_model_version: ""     # 空=registry.active
+
+audit_config:
+  vision_max_workers: null
+  vision_merge_examples: null
+
+notes: ""                    # 自由备注

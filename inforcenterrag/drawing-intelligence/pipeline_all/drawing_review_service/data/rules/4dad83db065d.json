@@ -1,0 +1,27 @@
+{
+  "rule_id": "4dad83db065d",
+  "name": "技术要求关键字判定",
+  "rule_type": "TEXT_AREA",
+  "target_area_or_class": "technical_requirements",
+  "audit_prompt": "核心要求：技术要求中必须包含“表面镀层”的相关规范。若缺失，直接判定为错误。\n概念区分（切勿混淆）：\n什么是“镀层”（合格项）：通常指在真空中或电解液中进行的金属表面处理（如电镀、化学镀、真空镀膜等）。厚度极薄，常见描述包括：镀锌、镀镍、镀铬、镀金、镀银、阳极氧化、PVD镀膜等。\n什么是“涂层”（不合格项）：通常指通过喷涂、刷涂等方式附着的较厚保护层（如油漆、粉末涂料、塑料薄膜等）。常见描述包括：喷漆、喷塑、烤漆、防腐涂层、粉末涂装等。\n审核动作：请仔细甄别文件中的用词，仅认可“镀层”相关描述，若文件中仅出现“涂层”或“涂装”要求，一律视为不合规。",
+  "enabled": true,
+  "severity": "ERROR",
+  "batch_size": 1,
+  "version": 1,
+  "created_at": "2026-07-13T08:07:12+00:00",
+  "package_id": "dc7aac9a7fd9",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "audit_conditions": [],
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [],
+    "negative": []
+  },
+  "package_ids": [
+    "dc7aac9a7fd9"
+  ]
+}

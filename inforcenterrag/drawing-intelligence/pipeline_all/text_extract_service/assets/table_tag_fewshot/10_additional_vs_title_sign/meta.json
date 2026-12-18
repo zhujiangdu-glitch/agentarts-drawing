@@ -1,0 +1,18 @@
+{
+  "id": "fs_tag_10",
+  "tags": [
+    "additional_block"
+  ],
+  "tags_zh": [
+    "附加栏"
+  ],
+  "note": "对比示意：左侧附加栏签署格 vs 右侧标题栏内相似签名格。整图含标题栏，消费时建议只裁左侧竖条作 shot，或仅作文案对照、不整图当单标签 crop",
+  "crop_files": [
+    "image.png"
+  ],
+  "status": "ready_legend",
+  "exclude_from_eval": true,
+  "in_shot_set": true,
+  "optional": true,
+  "usage": "contrast_legend"
+}

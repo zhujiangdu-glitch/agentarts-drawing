@@ -1,0 +1,9 @@
+# 8091 量化实验运行时出厂为空（datasets/runs/node_checks/snapshots/experiment_configs）
+# 仅保留标注格式示例与 examples 说明；不含任何实验跑数。
+*
+!/.gitignore
+!/README.md
+!/examples/
+!/examples/**
+!/标注信息标注示例.json
+!/版面检测标注示例.json

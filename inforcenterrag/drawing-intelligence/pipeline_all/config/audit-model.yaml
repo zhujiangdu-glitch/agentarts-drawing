@@ -1,0 +1,28 @@
+# audit-model-service（:8071）专有配置
+# 职责：按规则对 unified_drawing 做 LLM 文本区 + VLM 标注 few-shot 审核
+
+_include:
+  - shared.yaml                           # 用其中 llm / vlm
+  - shared.local.yaml
+
+data_dir: data                            # 本服务日志等（相对 audit_model_service）
+
+server:
+  host: 0.0.0.0
+  port: 8071                              # gateway audit.audit_model_service.base_url 须一致
+
+# 与 review-gateway 共用规则库与 few-shot 缓存（路径相对 pipeline_all）
+rules_dir: drawing_review_service/data/rules
+few_shot_merge_cache_dir: drawing_review_service/data/cache/few_shot_merge
+
+# 视觉审核并行与 few-shot 拼图（与 gateway.audit 语义一致）
+audit:
+  vision_max_workers: 8                   # 单请求内并行 VLM 线程数
+  vision_merge_examples: true             # 示例图过多时合并拼图
+  vision_merge_group_size: 3
+  vision_merge_min_count: 2
+  vision_few_shot_max: 8
+  reason_max_chars: 150                   # audit_summary / reason 落盘上限（字符）；0=不截断
+
+logging:
+  file: logs/audit_model.log

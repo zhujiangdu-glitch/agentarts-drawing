@@ -1,0 +1,69 @@
+default_agent: drawing-recognize
+agents:
+  drawing-recognize:
+    base:
+      name: drawing-recognize
+      entrypoint: drawing_recognize.app:app
+      dependency_file: drawing_recognize/requirements.txt
+      region: cn-southwest-2
+      platform: linux/arm64
+      language: python3
+      base_image: python:3.10-slim
+      container_runtime: docker
+      arch: arm64
+    swr_config:
+      organization_auto_create: false
+      organization: innovationcenter-ai
+      repository_auto_create: false
+      repository: drawing-recognize
+    runtime:
+      arch: arm64
+      agent_gateway_id: null
+      agent_id: null
+      execution_agency_name: null
+      invoke_config:
+        protocol: HTTP
+        port: 8080
+        file_transfer_config: null
+        url_match_type: PREFIX_MATCH
+      network_config:
+        network_mode: PUBLIC
+      identity_configuration:
+        authorizer_type: IAM
+        authorizer_configuration: null
+      observability:
+        tracing:
+          enabled: false
+        metrics:
+          enabled: false
+        logs:
+          enabled: false
+      artifact_source:
+        url: swr.cn-southwest-2.myhuaweicloud.com/innovationcenter-ai/drawing-recognize:20261216-agentops2
+        swr_instance_id: null
+        commands: []
+      storage_config:
+        sfs_turbo:
+          sfs_turbo_id: null
+          sfs_path: null
+          mount_path: null
+          read_only: null
+        session_storage:
+          mount_path: null
+      lifecycle_config:
+        idle_session_timeout_sec: null
+        max_alive_time_sec: null
+      environment_variables:
+      - key: agentarts_agentops_otel_agent_apm_enable
+        value: 'true'
+      - key: agent_resource_id
+        value: cba172fd2d5d4ce9b048bac28a55965f
+      - key: agent_name
+        value: 智能识图
+      - key: agentarts_agentops_apm_token
+        value: vmWk6KnQ1k8XJz1CVTIBEVWCz8bnqERXlf6fqfhdUqC2ieSUXxGpHujKOqrXnwJz2UI25uEgIUVmB50ioqKaigwGgSIvItH7MLfpIP29WsNdMjZwGE962aHk7rSHmXCirOAizc2mYVhs1SZzhMkHVL3wd17Iqes9MWxjsbSNDtpM9p69OqSMzWgeXluzM7AQEn4P6HpyaD4ArK3C76NbH8xI4oZAwnlpFobZ8vZgA7TRXDZRHzNDTBO6aHjWI4sI
+      - key: agentarts_agentops_apm_exporter_endpoint
+        value: https://apm-access.cn-southwest-2.myhuaweicloud.com
+      - key: OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT
+        value: 'true'
+      tags: []

@@ -1,0 +1,41 @@
+# 自部署 Qwen3.5-122B-A10B（OpenAI 兼容，多模态 VLM）
+#
+# 远端服务：222.173.29.146 本机 8000（systemd: vllm-qwen3.5_122b），8000 不对外。
+# 本机访问前先建 SSH 隧道（把远端 8000 映到本机 18000）：
+#   ssh -N -f -L 18000:127.0.0.1:8000 -p 24614 yxe@222.173.29.146
+# 然后 base_url 用 http://127.0.0.1:18000/v1
+#
+# 用法：shared.local.yaml
+#   _include:
+#     - providers/selfpc-qwen35-122b.yaml
+#   llm / vlm token 填 EMPTY；改后重启本地 stack。
+
+llm:
+  provider: selfpc
+  api_base_url: http://127.0.0.1:18000/v1
+  model_name: qwen3.5-122b-a10b
+  timeout_sec: 300
+  openai_compat:
+    request_json_object: true
+    send_thinking_flags: true
+  retry:
+    max_attempts: 6
+    interval_sec: 2.0
+    max_interval_sec: 30.0
+    exponential_backoff: true
+    rotate_token_on_retry: false
+
+vlm:
+  provider: selfpc
+  api_base_url: http://127.0.0.1:18000/v1
+  model_name: qwen3.5-122b-a10b
+  timeout_sec: 300
+  openai_compat:
+    request_json_object: true
+    send_thinking_flags: true
+  retry:
+    max_attempts: 6
+    interval_sec: 2.0
+    max_interval_sec: 30.0
+    exponential_backoff: true
+    rotate_token_on_retry: false

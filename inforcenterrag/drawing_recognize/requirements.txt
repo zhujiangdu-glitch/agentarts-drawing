@@ -1,0 +1,20 @@
+--index-url https://repo.huaweicloud.com/repository/pypi/simple
+--trusted-host repo.huaweicloud.com
+
+langchain>=0.3.0
+langchain-core>=0.3.0
+langchain-openai>=0.2.0
+langgraph>=0.2.0
+python-dotenv>=1.0.0
+fastapi
+uvicorn
+python-multipart
+pydantic
+
+# 平台运行时 SDK。本地未安装时仍提供 /ping 与 /invocations。
+agentarts-sdk
+
+# AgentArts 观测探针（LangChain/LangGraph）。镜像构建时按文档 whl 安装；
+# 本地也可：pip install <whl-url> --force-reinstall
+# https://support.huaweicloud.com/ops-agentarts/agentarts_14_0159.html
+# huaweicloud_opentelemetry_instrumentation_langchain

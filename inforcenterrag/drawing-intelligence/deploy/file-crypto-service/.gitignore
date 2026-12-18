@@ -1,0 +1,10 @@
+target/
+.conf/
+conf/application-local.yml
+vendor/*.so
+vendor/*.dat
+vendor/*.dll
+vendor/*.ini
+*.log
+.DS_Store
+.idea/

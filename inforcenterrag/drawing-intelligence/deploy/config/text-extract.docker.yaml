@@ -1,0 +1,17 @@
+# Docker Compose：text-extract-service
+_include: ../../pipeline_all/config/text-extract.yaml
+
+# 与 gateway 共用 data 卷，API / Worker 才能共享 data/tasks/*.json
+data_dir: ../drawing_review_service/data/text_extract
+
+# 版面走算力仓（shared / AI_MODEL_SERVICE_URL）；勿再写 dimension:8068
+layout_api:
+  mode: upload
+  timeout_sec: 180
+
+queue:
+  enabled: true
+  redis_url: redis://redis:6379/2
+  # 与 compose text-extract-worker.mem_limit 联动：N 进程共享容器配额
+  worker_processes: 2
+  max_jobs: 1

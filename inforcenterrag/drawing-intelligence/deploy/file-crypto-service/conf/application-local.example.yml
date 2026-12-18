@@ -1,0 +1,12 @@
+# 现场 native/Java 遗留示例（复制为 conf/application-local.yml）
+# 新方案推荐 conf/application-local.env + FILE_CRYPTO_MODE=cli（见 application-local.env.example）
+
+fengchao:
+  decrypt:
+    mode: native
+    sec-server-url: http://10.255.197.82:8081/sec-server/s/rs/uni
+    client-ip: 10.255.201.22
+    library-path: /usr/lib/libfilelock900.so
+    output-dir: /var/tmp/file-crypto/out
+    upload-dir: /var/tmp/file-crypto/upload
+    auto-init: true

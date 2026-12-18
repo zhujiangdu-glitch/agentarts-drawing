@@ -1,0 +1,32 @@
+# 公司内网 Hoteamsoft 网关预设（与 shared.yaml 默认一致，便于显式切回）
+# 用法：shared.local.yaml 中 _include: providers/hoteamsoft.yaml
+
+llm:
+  provider: hoteamsoft
+  api_base_url: https://api.ai.hoteamsoft.com.cn/v1
+  model_name: Qwen3.8-27B
+  timeout_sec: 120
+  openai_compat:
+    request_json_object: true
+    send_thinking_flags: true             # 内网网关接受 Qwen thinking 相关字段
+  retry:
+    max_attempts: 12                      # 配合约 12 次/分限流
+    interval_sec: 5.0
+    max_interval_sec: 60.0
+    exponential_backoff: false
+    rotate_token_on_retry: true
+
+vlm:
+  provider: hoteamsoft
+  api_base_url: https://api.ai.hoteamsoft.com.cn/v1
+  model_name: Qwen3.8-27B
+  timeout_sec: 120
+  openai_compat:
+    request_json_object: true
+    send_thinking_flags: true
+  retry:
+    max_attempts: 12
+    interval_sec: 5.0
+    max_interval_sec: 60.0
+    exponential_backoff: false
+    rotate_token_on_retry: true

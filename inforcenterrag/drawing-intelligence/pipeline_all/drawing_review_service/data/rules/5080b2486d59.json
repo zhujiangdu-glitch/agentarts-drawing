@@ -1,0 +1,37 @@
+{
+  "rule_id": "5080b2486d59",
+  "name": "厚度标注中厚度大小的判定",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "thickness",
+  "audit_prompt": "厚度符号后的数值小于3",
+  "enabled": true,
+  "severity": "ERROR",
+  "batch_size": 1,
+  "version": 1,
+  "created_at": "2026-07-13T06:54:42+00:00",
+  "package_id": "67ca9a8d4b90",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "audit_conditions": [],
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/5080b2486d59/positive/img_v3_0213j_443ac5e6-57f4-4244-9fdb-23b79b56d02g.jpg",
+        "description": "厚度符号后的数值为2小于3，这是厚度符号后的数值小于3的正例示例"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/5080b2486d59/negative/img_v3_0213j_38d28f63-f457-4b74-a344-b6e139d5f80g.jpg",
+        "description": "厚度符号后的数值为5大于3，这是厚度符号后的数值小于3的反例示例"
+      }
+    ]
+  },
+  "package_ids": [
+    "67ca9a8d4b90"
+  ]
+}

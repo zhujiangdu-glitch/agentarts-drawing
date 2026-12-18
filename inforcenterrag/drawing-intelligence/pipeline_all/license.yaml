@@ -1,0 +1,10 @@
+license:
+  # 是否开启许可校验（false 跳过；也可用环境变量 LICENSE_ENABLED=false）
+  enabled: false
+  # 对应 AppSet LicServerIPPort，可带 /api/System/
+  server: "http://10.0.88.249:8098/api/System/"
+  # 对应 AppSet LicProCode
+  project_code: "PLM-PLM-19-0018"
+  # 默认模块；@license_required() 未写 module 时使用。也可用 default_module
+  module: "PC"
+  timeout_seconds: 8

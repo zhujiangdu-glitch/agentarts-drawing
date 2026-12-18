@@ -1,0 +1,27 @@
+server:
+  # 端口登记：审图下游号段 18068–18080 内空档 18074（见 deploy/端口登记表.md）
+  port: ${FILE_CRYPTO_PORT:${FENGCHAO_DECRYPT_PORT:18074}}
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 512MB
+      max-request-size: 512MB
+  application:
+    name: fengchao-decrypt-service
+
+fengchao:
+  decrypt:
+    # mock | native（现场 EST 用 native）
+    mode: ${FILE_CRYPTO_MODE:${FENGCHAO_DECRYPT_MODE:mock}}
+    sec-server-url: ${FILE_CRYPTO_SEC_URL:${FENGCHAO_DECRYPT_SEC_URL:}}
+    client-ip: ${FILE_CRYPTO_CLIENT_IP:${FENGCHAO_DECRYPT_CLIENT_IP:}}
+    library-path: ${FILE_CRYPTO_LIB:${FENGCHAO_DECRYPT_LIB:/usr/lib/libfilelock900.so}}
+    output-dir: ${FILE_CRYPTO_OUT:${FENGCHAO_DECRYPT_OUT:/var/tmp/file-crypto/out}}
+    upload-dir: ${FILE_CRYPTO_UPLOAD:${FENGCHAO_DECRYPT_UPLOAD:/var/tmp/file-crypto/upload}}
+    auto-init: ${FILE_CRYPTO_AUTO_INIT:${FENGCHAO_DECRYPT_AUTO_INIT:true}}
+
+logging:
+  level:
+    root: INFO
+    com.fengchao.decrypt: INFO

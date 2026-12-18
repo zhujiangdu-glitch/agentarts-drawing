@@ -1,0 +1,47 @@
+{
+  "rule_id": "acd43262b8f8",
+  "name": "焊缝类型判定",
+  "rule_category": "natural_language",
+  "review_area": "drawing_area",
+  "text_audit_grain": "area",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-07-13T07:13:10+00:00",
+  "package_id": "1853904812c4",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "updated_at": "2026-08-21T09:44:56+00:00",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "weld_symbol",
+  "audit_prompt": "要求焊缝类型必须是角焊缝或者双面角焊缝，若出现角焊缝以外的焊缝类型则判错",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/acd43262b8f8/positive/屏幕截图 2026-07-14 154322.png",
+        "description": "图中所示为角焊缝"
+      },
+      {
+        "img_path": "/home/ht/lmz/code/Langchain/InforCenterRAG/drawing-intelligence/pipeline_all/drawing_review_service/data/rules/_examples/acd43262b8f8/positive/屏幕截图 2026-08-21 173850.png",
+        "description": "这是双面角焊缝"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/acd43262b8f8/negative/屏幕截图 2026-07-14 154635.png",
+        "description": "这是V形焊缝，不是角焊缝"
+      },
+      {
+        "img_path": "/home/ht/lmz/code/Langchain/InforCenterRAG/drawing-intelligence/pipeline_all/drawing_review_service/data/rules/_examples/acd43262b8f8/negative/屏幕截图 2026-08-21 174051.png",
+        "description": "这是I型焊缝和角焊缝，出现了角焊缝以外的焊缝类型"
+      }
+    ]
+  },
+  "package_ids": [
+    "1853904812c4"
+  ]
+}

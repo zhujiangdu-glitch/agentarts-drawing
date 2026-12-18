@@ -1,0 +1,39 @@
+# DEPRECATED：已废弃，DWG 分类统一走 dimension_type_matchers.yaml + dimension_classify。
+# 保留本文件仅供历史对照，pipeline 不再加载。
+#
+# CAD 源图纸 type / 中文类别 → dimension_types.yaml 中的 id
+# type 为 unknown 或未列出的项走 OCR 分类链路
+
+version: "1"
+
+by_type:
+  linear_dimension: linear_dimension
+  diameter: diameter
+  radius: radius
+  angle: angle
+  chamfer: chamfer
+  roughness: roughness
+  geometric_tolerance: geometric_tolerance
+  hole: hole
+  thread: thread
+
+by_category:
+  尺寸数字: linear_dimension
+  直径标注: diameter
+  半径标注: radius
+  角度标注: angle
+  倒角标注: chamfer
+  表面粗糙度: roughness
+  形位公差: geometric_tolerance
+  孔标注: hole
+  螺纹: thread
+  基准: datum
+  尺寸公差: dimension_tolerance
+
+# symbol YOLO 中文标签 → attribute id（未命中时走 classify）
+by_symbol_label:
+  表面粗糙度: roughness
+  形位公差: geometric_tolerance
+  孔标注: hole
+  基准: datum
+  螺纹: thread

@@ -1,0 +1,35 @@
+# 默认配置（可被中央 orientation-service.yaml 覆盖）
+
+server:
+  host: 0.0.0.0
+  port: 8069
+  # public_base_url: http://your-host:8069  # 对外 artifact 下载 URL 前缀；省略则按 host:port 推断
+
+storage:
+  base_dir: data                         # 上传任务根目录（相对 orientation_service/）
+
+layout_service:
+  mode: upload                            # URL 见 shared.yaml AI_MODEL_SERVICE_URL
+  conf: 0.5
+  timeout_sec: 180
+
+vote:
+  top_k: 5
+  classes: [table, note]
+  box_pad: 8
+
+paddle:
+  inference: http                         # 调 AI 模型服务方向分类
+  model_name: PP-LCNet_x1_0_doc_ori
+  # device: gpu:0
+
+output:
+  upright_filename: page_upright.png
+
+logging:
+  dir: logs
+  file: orientation_service.log
+  level: INFO
+  console: true
+  max_bytes: 10485760
+  backup_count: 5

@@ -1,0 +1,17 @@
+{
+  "id": "fs_tag_03",
+  "tags": [
+    "title_block",
+    "bom"
+  ],
+  "tags_zh": [
+    "标题栏",
+    "明细栏"
+  ],
+  "note": "停用：有标题栏时变更区通常一并粘连，无变更的标题+明细极少见",
+  "crop_files": [],
+  "status": "skipped",
+  "exclude_from_eval": true,
+  "in_shot_set": false,
+  "optional": true
+}

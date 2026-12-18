@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>二维图纸识别</title>
+  <link rel="stylesheet" href="/style.css?v=20261118" />
+  <script>
+    /* 工具台 iframe 内不显示页脚，仅独立打开本页时展示 */
+    try {
+      if (window.self !== window.top) document.documentElement.classList.add("is-embedded");
+    } catch (_) {
+      document.documentElement.classList.add("is-embedded");
+    }
+  </script>
+  <script src="/assets/pdfjs/pdf.min.js"></script>
+</head>
+<body>
+  <!-- 绘图区：同源 /api/dimension -->
+  <input id="apiBase" type="hidden" value="/api/dimension" />
+  <!-- 文本四块：同源 /api/text，由识图服务直接抽取，不经过审图网关 -->
+  <input id="textGatewayBase" type="hidden" value="/api/text" />
+  <!-- 须与服务端 config pdf.dpi 一致，否则检测框会偏移 -->
+  <input id="pdfDpi" type="hidden" value="150" />
+
+  <main class="layout">
+    <section class="panel panel-left">
+      <section id="metaBar" class="meta-bar hidden">
+        <span id="metaFile"></span>
+        <span id="metaType"></span>
+        <span id="metaElapsed"></span>
+        <span id="metaRows"></span>
+      </section>
+
+      <div class="viewer-toolbar">
+        <div class="workspace-actions">
+          <label class="file-btn action-btn">
+            选择图片 / PDF
+            <input id="fileInput" type="file" accept="image/*,.pdf,application/pdf" hidden />
+          </label>
+          <button id="btnUpload" class="action-btn action-btn-primary" disabled>开始识别</button>
+        </div>
+        <span id="status" class="status">请选择文件</span>
+        <span id="recogProgressHint" class="recog-progress-hint hidden" aria-live="polite"></span>
+        <div class="viewer-toolbar-zoom">
+          <button type="button" id="zoomOut" class="zoom-btn" title="缩小">−</button>
+          <span id="zoomLabel" class="zoom-label">100%</span>
+          <button type="button" id="zoomIn" class="zoom-btn" title="放大">+</button>
+          <button type="button" id="zoomFit" class="zoom-fit-btn" title="适应窗口">适应</button>
+          <span class="zoom-hint">滚轮缩放 · 长按左键拖动</span>
+        </div>
+      </div>
+      <div id="pageTabs" class="page-tabs hidden"></div>
+      <div id="viewerWrap" class="viewer-wrap">
+        <div id="viewerStage" class="viewer-stage">
+          <div id="viewer" class="viewer">
+            <img id="previewImg" class="preview-media hidden" alt="preview" draggable="false" />
+            <canvas id="previewCanvas" class="preview-media hidden"></canvas>
+            <div id="tileLayer" class="tile-layer hidden" aria-hidden="true"></div>
+            <svg id="bboxLayer" class="bbox-layer"></svg>
+            <div id="viewerPlaceholder" class="placeholder">左侧将显示图纸与检测框</div>
+          </div>
+        </div>
+        <div id="locationOverview" class="location-overview hidden" aria-hidden="true">
+          <div class="location-overview-head">
+            <span class="location-overview-title">位置概览</span>
+            <span id="locationOverviewHint" class="location-overview-hint"></span>
+          </div>
+          <div id="locationOverviewFrame" class="location-overview-frame">
+            <canvas id="locationOverviewCanvas"></canvas>
+            <svg id="locationOverviewLayer" class="location-overview-layer"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel panel-right">
+      <div class="panel-title">
+        <h2>识别结果</h2>
+        <div class="result-search" role="search">
+          <input
+            id="resultSearchInput"
+            class="result-search-input"
+            type="search"
+            placeholder="在当前 Tab 中搜索"
+            autocomplete="off"
+          />
+          <div class="result-search-nav">
+            <button type="button" id="resultSearchPrev" class="result-search-nav-btn" title="上一个">↑</button>
+            <span id="resultSearchCount" class="result-search-count"></span>
+            <button type="button" id="resultSearchNext" class="result-search-nav-btn" title="下一个">↓</button>
+          </div>
+          <button type="button" id="resultSearchBtn" class="result-search-btn">搜索</button>
+          <div class="export-menu-wrap">
+            <button type="button" id="btnExport" class="result-search-btn" title="导出全部标注、文本与坐标" aria-haspopup="true" aria-expanded="false">
+              导出 ▾
+            </button>
+            <div id="exportMenu" class="export-menu hidden" role="menu">
+              <button type="button" class="export-menu-item" data-format="json" role="menuitem">导出 JSON</button>
+              <button type="button" class="export-menu-item" data-format="excel" role="menuitem">导出 Excel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="regionTabs" class="region-tabs"></div>
+      <div id="resultList" class="result-list">
+        <div class="placeholder">右侧将显示当前页结果，鼠标悬停可与左侧框联动高亮</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="pageLoading" class="page-loading hidden" aria-live="polite" aria-busy="true">
+    <div class="page-loading-backdrop"></div>
+    <div class="page-loading-panel">
+      <div class="page-loading-spinner" aria-hidden="true"></div>
+      <p id="pageLoadingText" class="page-loading-text">识别中，请稍候…</p>
+      <div id="pageLoadingProgress" class="page-loading-progress"></div>
+    </div>
+  </div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "/assets/pdfjs/pdf.worker.min.js";
+  </script>
+  <script src="/app.js?v=20261118b"></script>
+</body>
+</html>

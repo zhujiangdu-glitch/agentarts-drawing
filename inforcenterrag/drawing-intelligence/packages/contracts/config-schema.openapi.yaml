@@ -1,0 +1,215 @@
+openapi: 3.0.3
+info:
+  title: config-schema-service
+  version: 0.1.0
+  description: |
+    模板 PDF 上传、VLM 抽取字段、审查属性 schema 管理。
+
+    **Gateway 映射**：对外仍用 `GET/POST/PATCH/DELETE /api/template-config/*`；
+    gateway 在 `template_config.config_schema_service.enabled=true` 时代理至本服务 `/v1/*`。
+
+    **实现位置（过渡期）**：`pipeline_all/config_schema_service/`（薄壳）+
+    `pipeline_all/drawing_review_service/template_config/`（核心逻辑，Phase 6+ 归位）。
+
+servers:
+  - url: http://127.0.0.1:8072
+    description: 本地默认
+
+paths:
+  /health:
+    get:
+      summary: 健康检查
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /v1/template-config:
+    get:
+      summary: 获取全局模板与字段配置
+      description: 等价于 gateway `GET /api/template-config`；返回 config.json 聚合视图。
+      responses:
+        "200":
+          description: 配置 payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateConfigPayload"
+
+  /v1/template-config/upload:
+    post:
+      summary: 上传模板 PDF（可多文件）
+      description: |
+        上传后后台线程对每个 PDF × 三块区域（title_block / bom / revisions）调用 VLM 抽字段。
+        若已有抽取任务进行中，返回 409。
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  description: 一个或多个 PDF 文件
+      responses:
+        "200":
+          description: 更新后的配置（含 active_job）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateConfigPayload"
+        "400":
+          description: 非 PDF、文件为空等
+        "409":
+          description: 已有解析任务进行中
+
+  /v1/template-config/fields:
+    patch:
+      summary: 更新某区域的字段列表
+      description: 等价于 gateway `PATCH /api/template-config/fields`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TemplateFieldsUpdateRequest"
+      responses:
+        "200":
+          description: 更新后的完整 payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateConfigPayload"
+        "400":
+          description: area 无效或未指定 fields/add_field/clear
+
+  /v1/template-config/templates/{template_id}:
+    delete:
+      summary: 删除模板记录及磁盘目录
+      parameters:
+        - name: template_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 删除后的配置 payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateConfigPayload"
+        "404":
+          description: 模板不存在
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: config-schema-service
+
+    TemplateFieldsUpdateRequest:
+      type: object
+      required: [area]
+      properties:
+        area:
+          type: string
+          enum: [title_block, bom, revisions]
+        fields:
+          type: array
+          items:
+            type: string
+          description: 覆盖该区域完整字段列表
+        add_field:
+          type: string
+          description: 追加单个字段名
+        clear:
+          type: boolean
+          default: false
+          description: 清空该区域字段
+
+    TemplateConfigPayload:
+      type: object
+      properties:
+        version:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+        fields:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: 按区域聚合的全局字段名
+        templates:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplateRecord"
+        job:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ExtractJob"
+        area_labels:
+          type: object
+          additionalProperties:
+            type: string
+
+    TemplateRecord:
+      type: object
+      properties:
+        template_id:
+          type: string
+        filename:
+          type: string
+        uploaded_at:
+          type: string
+        status:
+          type: string
+          enum: [pending, processing, done, failed]
+        pdf_path:
+          type: string
+        extracted:
+          type: object
+        errors:
+          type: object
+
+    ExtractJob:
+      type: object
+      properties:
+        job_id:
+          type: string
+        status:
+          type: string
+          enum: [running, done, failed]
+        progress:
+          type: object
+          properties:
+            done:
+              type: integer
+            total:
+              type: integer
+        steps:
+          type: array
+          items:
+            type: object
+        current:
+          nullable: true
+          type: object
+        error_message:
+          type: string

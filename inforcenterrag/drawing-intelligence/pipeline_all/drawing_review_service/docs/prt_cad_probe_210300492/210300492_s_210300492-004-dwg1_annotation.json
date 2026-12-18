@@ -1,0 +1,102 @@
+{
+  "meta": {
+    "source_file": "210300492_s_210300492-004-dwg1",
+    "source_format": "PRT"
+  },
+  "pages": [
+    {
+      "page_index": 0,
+      "dimensions": {
+        "直径标注": [
+          {
+            "type": "diameter",
+            "raw_text": "⌀28.32^{0}_{-0.38}",
+            "bbox": [
+              96.596317064856379,
+              508.19948295079581,
+              174.61846273414773,
+              527.03806562796126
+            ],
+            "layer": "151"
+          }
+        ],
+        "尺寸公差": [
+          {
+            "prefix": "⌀",
+            "base_value": "28.32",
+            "fit_code": "",
+            "upper_val": "0",
+            "lower_val": "-0.38",
+            "type": "tolerance",
+            "raw_text": "⌀28.32^{0}_{-0.38}",
+            "bbox": [
+              96.596317064856379,
+              508.19948295079581,
+              174.61846273414773,
+              527.03806562796126
+            ],
+            "layer": "151"
+          }
+        ],
+        "尺寸数字": [
+          {
+            "type": "lineardimension",
+            "raw_text": "1.44±0.05",
+            "bbox": [
+              449.61218884654511,
+              502.89756459905448,
+              516.79151955520649,
+              512.81882444157418
+            ],
+            "layer": "151"
+          }
+        ],
+        "表面粗糙度": [
+          {
+            "parameter_type": "",
+            "numeric_value": "",
+            "texture_direction": "",
+            "type": "surfaceroughness",
+            "raw_text": "",
+            "bbox": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "layer": ""
+          },
+          {
+            "parameter_type": "Ra",
+            "numeric_value": "6.3",
+            "texture_direction": "",
+            "type": "surfaceroughness",
+            "raw_text": "",
+            "bbox": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "layer": ""
+          }
+        ],
+        "剖视图名称": [
+          {
+            "name": "SECTION A-A",
+            "scale": "1:1",
+            "type": "sectionview",
+            "raw_text": "",
+            "bbox": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "layer": "151"
+          }
+        ]
+      }
+    }
+  ]
+}

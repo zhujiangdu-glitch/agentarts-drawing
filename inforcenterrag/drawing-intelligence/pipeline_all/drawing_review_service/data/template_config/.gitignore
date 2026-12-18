@@ -1,0 +1,7 @@
+# 出厂字段种子 + 本机增量；模板 PDF 不入库
+*
+!/.gitignore
+!/README.md
+!/fields.builtin.json
+!/templates/
+!/templates/.gitkeep

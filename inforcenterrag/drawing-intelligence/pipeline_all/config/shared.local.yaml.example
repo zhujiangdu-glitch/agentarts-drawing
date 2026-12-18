@@ -1,0 +1,54 @@
+# 本机生效配置（gitignore）。改后需重启相关服务。
+# 只认本文件顶层的 _include / llm / vlm；不要在这里堆其它平台的「库存」密钥。
+#
+# 分工（文本轨）：
+#   llm  → 文本审核（纯语义 JSON，可配更快模型）
+#   vlm  → 解析/打标（多模态识图；视觉审核也走这条）
+# 两边 model_name / Token 可不同。
+
+_include:
+  - providers/autodl.yaml
+  # - providers/hoteamsoft.yaml
+  # - providers/seetacloud.yaml
+  # - providers/selfpc-qwen35-122b.yaml
+
+##autodl
+# ---------- LLM：文本审核 ----------
+llm:
+  api_tokens:
+    - id: autodl-1
+      token: 7Mo3SEt0fS5bByYVXWa5oedw5C3zUsGmdJ4hkvzbfJfYUuV3
+  model_name: Qwen3.5-397B-A17B
+
+# ---------- VLM：文本解析 / 打标 / 视觉审核 ----------
+vlm:
+  api_token: JAnlIo5eIX3A2NEzOLdyXMMNoOqv1TVWvoM3iqUWS6wgEXNw
+  model_name: Qwen3.5-397B-A17B
+
+
+###huatian
+# # ---------- LLM：文本审核 ----------
+# llm:
+#   api_tokens:
+#     - id: autodl-1
+#       token: sk-dT59ALHdI0E05VHnVCyzmAuOg1FZyCCtJG551nXKG7fY7NAl
+#   model_name: Qwen3.6-35B-A3B
+#
+# # ---------- VLM：文本解析 / 打标 / 视觉审核 ----------
+# vlm:
+#   api_token: sk-dT59ALHdI0E05VHnVCyzmAuOg1FZyCCtJG551nXKG7fY7NAl
+#   model_name: Qwen3.6-35B-A3B
+
+
+# ###selfpc Qwen3.5-122B（需先 ssh -L 18000:127.0.0.1:8000 -p 24614 yxe@222.173.29.146）
+# # ---------- LLM：文本审核 ----------
+# llm:
+#   api_tokens:
+#     - id: selfpc-1
+#       token: EMPTY
+#   model_name: qwen3.5-122b-a10b
+
+# # ---------- VLM：文本解析 / 打标 / 视觉审核 ----------
+# vlm:
+#   api_token: EMPTY
+#   model_name: qwen3.5-122b-a10b

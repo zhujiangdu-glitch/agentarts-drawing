@@ -1,0 +1,40 @@
+{
+  "rule_id": "c907f14e4fce",
+  "name": "孔加工标注中孔类型的判定",
+  "rule_category": "natural_language",
+  "review_area": "drawing_area",
+  "text_audit_grain": "area",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-07-13T07:03:53+00:00",
+  "package_ids": [
+    "1853904812c4",
+    "8ab21dce2713"
+  ],
+  "package_id": "1853904812c4",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "updated_at": "2026-09-21T06:48:00+00:00",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "hole",
+  "audit_prompt": "要求孔加工类型是螺纹孔，若不是螺纹孔则错误",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/c907f14e4fce/positive/屏幕截图 2026-07-14 153420.png",
+        "description": "这是M5的螺纹孔，深15mm"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/c907f14e4fce/negative/屏幕截图 2026-07-14 153519.png",
+        "description": "这是直径为3mm的通孔，不是螺纹孔"
+      }
+    ]
+  }
+}

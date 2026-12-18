@@ -1,0 +1,283 @@
+openapi: 3.0.3
+info:
+  title: standard-service
+  version: 0.1.0
+  description: |
+    标准 PDF 管理、版面切片、VLM 候选抽取、LLM 草稿规则映射与发布。
+
+    **Gateway 映射**：对外仍用 `/api/standards/*`；
+    gateway 在 `standards.standard_service.enabled=true` 时代理至本服务 `/v1/*`。
+
+    **异步流水线**：`POST /v1/standards/upload` 成功后后台线程自动执行
+    切片 → VLM 抽取候选 → LLM 映射草稿（非独立 slice/extract HTTP 步骤）。
+
+    **共享数据**：与 gateway 共用 `{data_dir}/standards/` 与 `{data_dir}/rules/`（发布规则）。
+
+    **实现位置（过渡期）**：`pipeline_all/standard_service/`（薄壳）+
+    `pipeline_all/drawing_review_service/standards/`（核心逻辑，Phase 6+ 归位）。
+
+servers:
+  - url: http://127.0.0.1:8073
+    description: 本地默认
+
+paths:
+  /health:
+    get:
+      summary: 健康检查
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /v1/standards:
+    get:
+      summary: 标准任务列表（摘要）
+      responses:
+        "200":
+          description: 摘要列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StandardSummary"
+
+  /v1/standards/upload:
+    post:
+      summary: 上传标准 PDF 并启动异步流水线
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                name:
+                  type: string
+                  description: 显示名称（可选，默认取文件名 stem）
+      responses:
+        "200":
+          description: 新建任务摘要（status 通常为 uploaded，随后异步推进）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardSummary"
+        "400":
+          description: 非 PDF 或文件为空
+
+  /v1/standards/{standard_id}:
+    get:
+      summary: 标准任务详情（含 candidates、draft_rules）
+      parameters:
+        - $ref: "#/components/parameters/StandardId"
+      responses:
+        "200":
+          description: 完整 job 字典 + summary
+          content:
+            application/json:
+              schema:
+                type: object
+        "404":
+          description: 标准不存在
+    delete:
+      summary: 删除标准任务及工作目录
+      parameters:
+        - $ref: "#/components/parameters/StandardId"
+      responses:
+        "200":
+          description: 已删除
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+        "404":
+          description: 标准不存在
+
+  /v1/standards/{standard_id}/slices:
+    get:
+      summary: 切片 manifest（切片未完成时返回占位）
+      parameters:
+        - $ref: "#/components/parameters/StandardId"
+      responses:
+        "200":
+          description: manifest 或 processing 占位
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ready:
+                    type: boolean
+                  slices:
+                    type: array
+                    items:
+                      type: object
+                  slice_count:
+                    type: integer
+                  status:
+                    type: string
+                  message:
+                    type: string
+
+  /v1/standards/{standard_id}/drafts/{draft_id}:
+    put:
+      summary: 更新草稿规则字段
+      parameters:
+        - $ref: "#/components/parameters/StandardId"
+        - name: draft_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StandardDraftUpdateRequest"
+      responses:
+        "200":
+          description: 更新后的 draft
+          content:
+            application/json:
+              schema:
+                type: object
+        "404":
+          description: 标准或草稿不存在
+    delete:
+      summary: 删除草稿
+      parameters:
+        - $ref: "#/components/parameters/StandardId"
+        - name: draft_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 已删除
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+        "404":
+          description: 标准或草稿不存在
+
+  /v1/standards/{standard_id}/publish:
+    post:
+      summary: 将选中草稿发布到 rules 目录
+      description: 写入 `{data_dir}/rules/{rule_id}.json`，与 gateway 规则库共用。
+      parameters:
+        - $ref: "#/components/parameters/StandardId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StandardPublishRequest"
+      responses:
+        "200":
+          description: 发布结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishResult"
+        "400":
+          description: draft_ids 为空
+        "404":
+          description: 标准不存在
+
+components:
+  parameters:
+    StandardId:
+      name: standard_id
+      in: path
+      required: true
+      schema:
+        type: string
+
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: standard-service
+
+    StandardSummary:
+      type: object
+      properties:
+        standard_id:
+          type: string
+        name:
+          type: string
+        source_filename:
+          type: string
+        status:
+          type: string
+          description: uploaded | slicing | sliced | extracting | mapping | ready | failed
+        error_message:
+          type: string
+        slice_count:
+          type: integer
+        candidate_count:
+          type: integer
+        draft_count:
+          type: integer
+        archived_count:
+          type: integer
+        published_count:
+          type: integer
+        created_at:
+          type: string
+        updated_at:
+          type: string
+
+    StandardDraftUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        audit_prompt:
+          type: string
+        rule_type:
+          type: string
+        target_area_or_class:
+          type: string
+
+    StandardPublishRequest:
+      type: object
+      required: [draft_ids]
+      properties:
+        draft_ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+
+    PublishResult:
+      type: object
+      properties:
+        published_rule_ids:
+          type: array
+          items:
+            type: string
+        errors:
+          type: array
+          items:
+            type: string

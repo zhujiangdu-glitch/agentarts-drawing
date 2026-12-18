@@ -1,0 +1,92 @@
+# drawing-intelligence 子树（位于 InforCenterRAG/drawing-intelligence/）
+tmp/
+# --- 密钥 ---
+.env
+.env.*
+!.env.example
+**/shared.local.yaml
+**/provider_secrets.local.yaml
+**/vlm.local.yaml
+**/*.local.yaml
+!**/*.local.yaml.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# --- 运行时数据（本机可保留；勿提交大文件）---
+**/logs/
+*.log
+*.log.*
+pipeline_all/**/data/jobs/
+pipeline_all/**/data/recognize_jobs/
+pipeline_all/**/data/uploads/
+pipeline_all/**/data/staging/
+pipeline_all/**/data/tasks/
+pipeline_all/**/data/standards/
+pipeline_all/drawing_review_service/data/cache/
+
+# 配置管理：出厂种子入库；本机增量/模板 ignore
+pipeline_all/drawing_review_service/data/template_config/config.json
+pipeline_all/drawing_review_service/data/template_config/templates/**
+!pipeline_all/drawing_review_service/data/template_config/templates/.gitkeep
+pipeline_all/drawing_review_service/data/style_config/config.json
+pipeline_all/drawing_review_service/data/style_config/_local/
+
+# 规则中心：出厂仅 PDF 九包（白名单在 data/rules/.gitignore；本机扩展放 rules/_local/）
+pipeline_all/drawing_review_service/data/rules/_local/
+
+# 8091 量化实验：出厂为空（细粒度白名单在 eval/.gitignore）
+pipeline_all/drawing_review_service/eval/datasets/
+pipeline_all/drawing_review_service/eval/runs/
+pipeline_all/drawing_review_service/eval/node_checks/
+pipeline_all/drawing_review_service/eval/metrics_snapshots/
+pipeline_all/drawing_review_service/eval/node_check_snapshots/
+pipeline_all/drawing_review_service/eval/experiment_configs/
+
+# 本机检测/标注测试样例（图片 + YOLO 标签，体积大且非产品代码）
+data_test/**
+!data_test/README.md
+
+# 构建/实验中间物（勿入库、勿进镜像）
+pipeline_all/.cython_build/
+pipeline_all/standard_service/paper2slices/**/output/
+pipeline_all/dimension_service/output/
+pipeline_all/dimension_service/前端测试/
+pipeline_all/config/shared copy.yaml
+pipeline_all/text_area_eval_report_*.json
+pipeline_all/智能审图-文本区量化实验报告-*.md
+
+# --- 开源模型缓存（可再生；部署时 prefetch / 网络下载；不入库）---
+pipeline_all/models_cache/paddlex/
+pipeline_all/models_cache/home/
+pipeline_all/models_cache/weights/
+**/*.pdiparams
+**/*.pdmodel
+**/*.onnx
+
+# 版面调试目录禁止旁路权重 / 历史 batch 产物（正式权重在 ai-model-service/model_weights/）
+pipeline_all/text_extract_service/assets/layout_dec/*.pt
+pipeline_all/text_extract_service/assets/layout_dec/layout_dec_batch_output/
+
+# 服务内历史权重目录（已迁至 ai-model-service/model_weights；本地归档可不入库）
+pipeline_all/dimension_service/weights/*.pt
+
+# 勿再把 *.pt / *.enc / registry.yaml 放回 drawing-intelligence
+pipeline_all/model_weights/
+
+# --- IDE / OS ---
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+logs/local/
+
+# 构建预下载大 wheel（不进仓库）
+deploy/wheels/*.whl

@@ -1,0 +1,6 @@
+# Docker Compose：audit-engine-service（与 gateway 共用 rules）
+_include: ../../pipeline_all/config/audit-engine.yaml
+
+data_dir: ../drawing_review_service/data
+
+rules_dir: drawing_review_service/data/rules

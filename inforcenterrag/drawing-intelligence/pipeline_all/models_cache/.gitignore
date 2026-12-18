@@ -1,0 +1,13 @@
+# 缓存大文件默认不入库；仅保留引导脚本与包入口
+*
+!.gitignore
+!README.md
+!use_local_cache.sh
+!prefetch_local.sh
+# 包入口：被 text-extract / gateway 等 import，必须入库
+!__init__.py
+!bootstrap.py
+!paddlex/
+!paddlex/.gitkeep
+!home/
+!home/.gitkeep

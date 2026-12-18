@@ -1,0 +1,90 @@
+# 跨服务共享配置（单一事实来源）
+# Token、LLM/VLM 端点、重试策略、日志格式 —— 各业务服务通过 _include 引用。
+#
+# 本机密钥 / 切换提供商：复制 shared.local.yaml.example → shared.local.yaml（已 gitignore），
+# 或通过环境变量注入（Compose .env）。提供商预设见 config/providers/。
+#
+# OpenAI 兼容契约：
+#   api_base_url → {api_base_url}/chat/completions
+#   Authorization: Bearer <token>
+#   环境变量可覆盖：LLM_API_BASE_URL / LLM_MODEL_NAME / VLM_* 等同名项
+#
+# api_tokens 支持两种写法（可混用）：
+#   - 纯字符串：自动编号 key-1、key-2 …
+#   - { id, token }：自定义 id，日志中会打印「api_key=<id>」
+
+# ---------- LLM（文本审核：纯语义 JSON；可与 VLM 配不同模型）----------
+llm:
+  provider: hoteamsoft                    # 提供商标签（仅日志；切换见 providers/）
+  api_base_url: http://ai.hoteamsoft.com:8801/v1  # OpenAI 兼容根，须含 /v1
+  model_name: Qwen3.6-35B-A3B             # 模型名（与网关登记一致）
+  api_tokens: []                          # 多 key 池；本机密钥写在 shared.local.yaml
+  timeout_sec: 120                        # 单次 HTTP 超时（秒）
+  openai_compat:
+    request_json_object: true             # 请求带 response_format=json_object
+    send_thinking_flags: true             # 是否带本地 Qwen 扩展字段；公有云（AutoDL）须 false
+  retry:                                  # 429/502/503/504 等可重试
+    max_attempts: 12                      # 最多尝试次数（含首次）
+    interval_sec: 5.0                     # 重试间隔（秒）；约 12 次/分时用 5
+    max_interval_sec: 60.0                # 单次等待上限
+    exponential_backoff: false            # true=指数退避；内网限流场景建议 false
+    rotate_token_on_retry: true           # 重试时轮换 api_tokens 下一个 key
+
+# ---------- VLM（文本解析/打标 + 视觉审核；多模态；可与 LLM 配不同模型）----------
+vlm:
+  provider: hoteamsoft
+  api_base_url: http://ai.hoteamsoft.com:8801/v1
+  model_name: Qwen3.8-27B                 # 须支持多模态时才能识图；可与 llm 不同
+  api_token: ""                           # 单 key；空则回退 llm.api_tokens
+  timeout_sec: 120
+  openai_compat:
+    request_json_object: true
+    send_thinking_flags: true
+  retry:
+    max_attempts: 12
+    interval_sec: 5.0
+    max_interval_sec: 60.0
+    exponential_backoff: false
+    rotate_token_on_retry: true
+
+# ---------- 日志默认（各服务可覆盖 logging.file）----------
+logging:
+  level: INFO                             # DEBUG / INFO / WARNING / ERROR
+  console: true                           # 是否打到控制台
+  rotation:
+    retention_days: 30                    # 按天保留（0=不按天删）
+    max_mb: 50                            # 单文件大小上限（MB）
+    backup_count: 10                      # 滚动备份个数
+  datefmt: "%Y-%m-%d %H:%M:%S"            # 日志时间格式
+
+# ---------- Redis（host/port 唯一来源；各服务 queue.redis_db 指定 DB）----------
+redis:
+  host: 127.0.0.1
+  port: 6379
+
+# gateway 编排队列（DB/1）；text-extract=/2、dimension=/3 见各服务 yaml
+queue:
+  redis_db: 1
+
+# ---------- 本地算力（ai-model-service；口径键 AI_MODEL_SERVICE_URL）----------
+# 写在 yaml，不用环境变量。本机覆盖可在 shared.local.yaml 改 URL。
+AI_MODEL_SERVICE_URL: http://127.0.0.1:8100
+ai_model_service:
+  timeout_sec: 180
+  retry_429: 3                            # 排队满时重试次数
+
+# ---------- 本机 GPU / 推理运行时（本机覆盖写在 shared.local.yaml）----------
+# runtime:
+#   gpu_index: 0                          # 物理 GPU 序号 → CUDA_VISIBLE_DEVICES
+#   # cuda_visible_devices: "0,1"         # 与 gpu_index 二选一；多卡可见时用逗号分隔
+#   inference_device: gpu                 # gpu | cpu → INFERENCE_DEVICE
+# 优先级：环境变量 > shared.local.yaml > 此处注释示例
+
+# ---------- 开源模型离线缓存（PaddleX 等；Compose 挂载 models_cache）----------
+models_cache:
+  enabled: true                           # false 时不强制走本地缓存目录
+
+# ---------- 自研权重（已迁至同级 ai-model-service/model_weights；本仓不再加载）----------
+# model_weights:
+#   root: model_weights
+#   registry: model_weights/registry.yaml

@@ -1,0 +1,7 @@
+# Docker Compose：audit-model-service（与 gateway 共用 rules / data）
+_include: ../../pipeline_all/config/audit-model.yaml
+
+data_dir: ../drawing_review_service/data
+
+rules_dir: drawing_review_service/data/rules
+few_shot_merge_cache_dir: drawing_review_service/data/cache/few_shot_merge

@@ -1,0 +1,3 @@
+# 入口：指向 pipeline_all/config/ 统一配置
+# 也可：TEXT_EXTRACT_CONFIG=/abs/path/to/text-extract.yaml
+_include: ../../config/text-extract.yaml

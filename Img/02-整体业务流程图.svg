@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="636" viewBox="0 0 760 636">
+  <title>整体业务流程</title>
+  <desc>业务流程从取得图纸、上传、识图，到返回 drawing 与 text，再由下游使用。</desc>
+  <rect width="100%" height="100%" fill="#FFFFFF"/>
+  <text x="36" y="36" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="20" font-weight="600" fill="#111111">整体业务流程</text>
+  <text x="36" y="60" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">从图纸到下游使用</text>
+  <g>
+  <rect x="40" y="92" width="680" height="76" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="68" cy="130.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="68" y="135.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">1</text>
+  <text x="92" y="122" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">取得图纸</text>
+  <text x="92" y="144" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">图片或 PDF</text>
+</g>
+<line x1="380.0" y1="168" x2="380.0" y2="196" stroke="#666666" stroke-width="1.5"/>
+<g>
+  <rect x="40" y="196" width="680" height="76" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="68" cy="234.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="68" y="239.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">2</text>
+  <text x="92" y="226" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">上传</text>
+  <text x="92" y="248" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">返回 file_id</text>
+</g>
+<line x1="380.0" y1="272" x2="380.0" y2="300" stroke="#666666" stroke-width="1.5"/>
+<g>
+  <rect x="40" y="300" width="680" height="76" rx="8" fill="#E7F0FA" stroke="#1B4F82" stroke-width="1.5"/>
+  <circle cx="68" cy="338.0" r="12" fill="#E7F0FA" stroke="#1B4F82" stroke-width="1.5"/>
+  <text x="68" y="343.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#12375C">3</text>
+  <text x="92" y="330" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#12375C">识图智能体</text>
+  <text x="92" y="352" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">本段，视觉模型计 Token</text>
+</g>
+<line x1="380.0" y1="376" x2="380.0" y2="404" stroke="#666666" stroke-width="1.5"/>
+<g>
+  <rect x="40" y="404" width="680" height="76" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="68" cy="442.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="68" y="447.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">4</text>
+  <text x="92" y="434" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">返回结果</text>
+  <text x="92" y="456" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">drawing 与 text</text>
+</g>
+<line x1="380.0" y1="480" x2="380.0" y2="508" stroke="#666666" stroke-width="1.5"/>
+<g>
+  <rect x="40" y="508" width="680" height="76" rx="8" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <circle cx="68" cy="546.0" r="12" fill="#FFFFFF" stroke="#222222" stroke-width="1.5"/>
+  <text x="68" y="551.0" text-anchor="middle" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#111111">5</text>
+  <text x="92" y="538" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="16" font-weight="600" fill="#111111">下游使用</text>
+  <text x="92" y="560" font-family=""Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif" font-size="13" fill="#555555">调用方读取 JSON</text>
+</g>
+</svg>

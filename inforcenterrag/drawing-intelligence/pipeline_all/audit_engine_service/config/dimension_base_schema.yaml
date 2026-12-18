@@ -1,0 +1,81 @@
+# 尺寸标注基类 Schema（DimensionAnnotationBase 公共字段）
+# 各 type 业务字段见 dimension_parameter_schema.yaml
+
+meta:
+  version: 1.0.0
+  description: 尺寸标注基类公共字段 — 溯源、VLM 摘要与解析状态
+  model: DimensionAnnotationBase
+  references:
+    dimension_parameter_schema: dimension_parameter_schema.yaml
+
+fields:
+  - id: index
+    label_zh: 序号
+    type: integer
+    group: provenance
+    note: 气泡图或导出表中的行序号，由上游提取模块生成
+  - id: region
+    label_zh: 区域标识
+    type: text
+    group: provenance
+    note: 如 drawing#1
+  - id: source
+    label_zh: 识别来源
+    type: enum
+    group: provenance
+    options:
+      - value: ocr
+        label_zh: OCR 文本行
+      - value: yolo
+        label_zh: YOLO 检测 + VLM
+    note: 对应 Source 枚举，OCR 或 YOLO
+  - id: raw_text
+    label_zh: 可见原文
+    type: text
+    group: provenance
+    note: OCR 为识别 text；VLM 为 JSON 根节点 raw_text（框格串、LaTeX 串等）
+  - id: trailing_note
+    label_zh: 尾部括号附注
+    type: text
+    group: provenance
+    note: 如 243(镀铬区) 中括号内说明；由基类从 raw_text 拆解，原文不变
+  - id: raw_json
+    label_zh: VLM 结构化 JSON
+    type: object
+    group: provenance
+    note: YOLO+VLM 路径；OCR 一般为 null
+  - id: summary
+    label_zh: VLM 自然语言摘要
+    type: text
+    group: provenance
+    note: 人工复核用，当前不参与自动审核规则
+  - id: confidence
+    label_zh: 识别置信度
+    type: float
+    group: provenance
+    note: OCR score 或 YOLO conf
+  - id: artifact_tag
+    label_zh: 流水线标记
+    type: text
+    group: provenance
+    note: OCR后处理标记，如疑似乱码、低质量裁剪等
+  - id: all_attribute_ids
+    label_zh: 全部分类标签
+    type: array
+    group: provenance
+    note: 多标签时全部属性池 id
+  - id: bbox
+    label_zh: 边界框
+    type: array
+    group: provenance
+    note: 在图纸中的坐标，用于定位 [x1, y1, x2, y2]
+  - id: parse_ok
+    label_zh: 解析是否成功
+    type: boolean
+    group: parse_state
+    note: 子类 parse() 解析完成后写入
+  - id: parse_errors
+    label_zh: 解析错误信息
+    type: array
+    group: parse_state
+    note: 可读说明列表

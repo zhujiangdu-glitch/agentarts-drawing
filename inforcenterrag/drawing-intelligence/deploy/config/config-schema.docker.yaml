@@ -1,0 +1,13 @@
+# Docker Compose：config-schema-service（共用 gateway data）
+_include: ../../pipeline_all/config/config-schema.yaml
+
+data_dir: ../drawing_review_service/data
+
+parse:
+  # 与 review-gateway.docker.yaml 的 file_crypto 对齐；配置管理模板 PDF 密文也走旁路解密
+  file_crypto:
+    enabled: false
+    base_url: http://host.docker.internal:18074
+    timeout_sec: 120
+    keep_ciphertext: true
+    plaintext_subdir: plain

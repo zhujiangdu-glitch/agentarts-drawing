@@ -1,0 +1,191 @@
+# 文本区审核规则参数 Schema（规则编辑器可配置参数）
+# 字段/列名枚举来自字段库 template-config，不在此文件逐条列出
+
+meta:
+  version: 1.0.0
+  description: 工程图文本区审图规则编辑器 — 可配置审核参数定义
+  references:
+    rule_data_model: demo_审核/config/rule_data_model.yaml
+    text_audit_modules: audit/area_existence_check.py, audit/field_existence_check.py, audit/content_check.py, audit/format_check.py
+  notes:
+    - 文本区 review_area 与 rule_data_model.enums.review_area 对齐（title_block / bom / revisions）
+    - 字段名 property 不在此维护；运行时从字段库拉取，见 field_library
+    - 字体 / 颜色枚举不在此维护；运行时从样式库拉取，见 font_library / color_library
+    - 存在性 / 内容 / 格式三类条件的运算符与格式属性在本文件定义
+
+# 字段库（外部枚举数据源）
+field_library:
+  id: template_config
+  label_zh: 字段库
+  description: 标题栏 / 明细栏 / 变更栏可选字段名，由远程 template-config 服务维护
+  fetch:
+    demo_proxy: /api/template-config
+    upstream: http://10.0.66.215:8080/api/template-config
+  response:
+    fields_path: fields
+    updated_at_path: updated_at
+    area_labels_path: area_labels
+  areas:
+    - id: title_block
+      label_zh: 标题栏
+      fields_ref: fields.title_block
+      property_resolver: label
+      note: 标题栏行以 label 作为 property，与 resolve_title_block_value 对齐
+    - id: bom
+      label_zh: 明细栏
+      fields_ref: fields.bom
+      property_resolver: column_name
+      note: 表格行以列名为 property
+    - id: revisions
+      label_zh: 变更栏
+      fields_ref: fields.revisions
+      property_resolver: column_name
+
+# 字体库 / 颜色库（外部枚举数据源，见 data/style_config/config.json）
+font_library:
+  id: style_config
+  label_zh: 字体库
+  description: 文本区格式审核可选字体，由配置中心 style-config 维护
+  fetch:
+    demo_proxy: /api/style-config
+    options_path: fonts
+
+color_library:
+  id: style_config
+  label_zh: 颜色库
+  description: 文本区格式审核可选颜色，由配置中心 style-config 维护
+  fetch:
+    demo_proxy: /api/style-config
+    options_path: colors
+
+rule_editor:
+  areas:
+    - id: title_block
+      label_zh: 标题栏
+    - id: bom
+      label_zh: 明细栏
+    - id: revisions
+      label_zh: 变更栏
+
+  rule_categories:
+    - id: area_existence
+      label_zh: 区域存在性检查
+      engine: area_existence_check
+      assertion_label_zh: 必须包含
+    - id: field_required
+      label_zh: 字段必填性检查
+      engine: field_existence_check
+      assertion_label_zh: 必须填写
+    - id: content
+      label_zh: 内容检查
+      engine: content_check
+    - id: format
+      label_zh: 格式检查
+      engine: format_check
+
+  # 兼容旧版「存在性检查」统一入口；新规则请使用上方拆分后的分类
+  # existence_targets 仍按目标分流到区域/字段引擎
+  existence_targets:
+    - id: first_page_table
+      label_zh: 首页 - {area}
+      kind: area_layout
+      category: area_existence
+      engine: area_existence_check
+      assertion_label_zh: 必须包含
+    - id: every_page_table
+      label_zh: 每页 - {area}
+      kind: area_layout
+      category: area_existence
+      engine: area_existence_check
+      assertion_label_zh: 必须包含
+    - id: field_required
+      label_zh: "{area} - {property}"
+      kind: field
+      category: field_required
+      engine: field_existence_check
+      property_source: field_library
+      assertion_label_zh: 必须填写
+
+  content_operators:
+    - id: eq
+      label_zh: 等于
+    - id: ne
+      label_zh: 不等于
+    - id: contains
+      label_zh: 包含
+    - id: not_contains
+      label_zh: 不包含
+
+  format_operator_sets:
+    eq:
+      - id: eq
+        label_zh: 等于
+      - id: ne
+        label_zh: 不等于
+    contains:
+      - id: contains
+        label_zh: 包含
+      - id: not_contains
+        label_zh: 不包含
+    segment: []
+
+  format_attributes:
+    - group: 字符组成
+      items:
+        - id: char_type
+          label_zh: 字符类型
+          operator_set: contains
+          value_source: enum
+          options:
+            - value: chinese
+              label_zh: 汉字
+            - value: uppercase
+              label_zh: 大写字母
+            - value: lowercase
+              label_zh: 小写字母
+            - value: digit
+              label_zh: 数字
+            - value: special
+              label_zh: 特殊符号
+            - value: date
+              label_zh: 日期
+    - group: 样式与数值
+      items:
+        - id: font
+          label_zh: 字体
+          operator_set: eq
+          value_source: style_library
+          library_ref: font_library
+        - id: font_size
+          label_zh: 字高
+          operator_set: eq
+          value_source: number
+        - id: color
+          label_zh: 颜色
+          operator_set: eq
+          value_source: style_library
+          library_ref: color_library
+        - id: decimal_places
+          label_zh: 小数点位数
+          operator_set: eq
+          value_source: integer
+    - group: 结构模板
+      items:
+        - id: segment_left_to_right
+          label_zh: 格式从左到右
+          operator_set: segment
+          value_source: segment_template
+
+  segment_template:
+    max_parts: 8
+    separator_options:
+      - value: "---"
+        label_zh: "---"
+      - value: "-"
+        label_zh: "-"
+      - value: ""
+        label_zh: 无
+      - value: " "
+        label_zh: 空格
+      - value: "."
+        label_zh: "."

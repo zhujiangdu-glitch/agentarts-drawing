@@ -1,0 +1,23 @@
+# 深度学习运行时（paddle 环境已验证：torch 2.5.1+cu118, torchvision 0.20.1+cu118, paddlepaddle-gpu 3.2.1）
+# 须先单独安装，勿用默认 PyPI（易装到 CPU 版 torch）。CUDA 11.8 示例：
+#
+#   pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu118
+#   python -m pip install paddlepaddle-gpu==3.2.1 -i https://www.paddlepaddle.org.cn/packages/stable/cu118/
+#
+# torch>=2.5.1
+# torchvision>=0.20.1
+# paddlepaddle-gpu>=3.2.1
+
+# 业务与工具依赖
+numpy
+opencv-python
+Pillow
+PyYAML
+paddleocr
+pycocotools
+requests
+ultralytics
+fastapi
+uvicorn
+python-multipart
+pymupdf

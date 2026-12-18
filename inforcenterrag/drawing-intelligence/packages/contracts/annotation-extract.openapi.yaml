@@ -1,0 +1,29 @@
+openapi: 3.0.3
+info:
+  title: annotation-extract-service
+  version: 0.1.0-draft
+  description: 标注检测与结构化（同事 dimension_service_new）
+
+paths:
+  /health:
+    get:
+      responses:
+        "200":
+          description: OK
+
+  /api/v1/dimension/parse:
+    post:
+      summary: 占位 — 以 dimension_service_new 实际 OpenAPI 为准
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                image_path:
+                  type: string
+                job_id:
+                  type: string
+      responses:
+        "200":
+          description: annotations.json 等价结构

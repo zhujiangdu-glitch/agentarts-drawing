@@ -1,0 +1,28 @@
+{
+  "rule_id": "d04f5669162b",
+  "name": "变更栏中的字段值包含的字符类型判定",
+  "rule_type": "TEXT_AREA",
+  "target_area_or_class": "revisions",
+  "audit_prompt": "变更栏中要求必须有“日期”标识，且日期的具体值需要必须包含数字，若没有标识则错误，若标识值不符合撰写规范也判错",
+  "enabled": true,
+  "severity": "ERROR",
+  "batch_size": 1,
+  "version": 1,
+  "created_at": "2026-07-13T08:02:38+00:00",
+  "package_id": "1965bd719693",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "audit_conditions": [],
+  "text_audit_grain": "item",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [],
+    "negative": []
+  },
+  "package_ids": [
+    "1965bd719693"
+  ]
+}

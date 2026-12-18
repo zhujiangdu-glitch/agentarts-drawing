@@ -1,0 +1,16 @@
+{
+  "id": "fs_tag_04",
+  "tags": [
+    "bom_body_only"
+  ],
+  "tags_zh": [
+    "明细续列"
+  ],
+  "note": "独立裁出的明细续列：无表头、只有表体（序号底大顶小亦可）",
+  "crop_files": [
+    "image.png"
+  ],
+  "status": "ready",
+  "exclude_from_eval": true,
+  "in_shot_set": true
+}

@@ -1,0 +1,407 @@
+# drawing-intelligence 同机全栈 Compose
+# 用法见 deploy/README.md
+#
+# 资源限制语义（重要）：
+#   mem_limit / cpus 作用在「整个容器」上。gateway-worker / text-extract-worker 若
+#   queue.worker_processes=N，则 N 个 ARQ 进程共享该容器的同一配额，并不是每进程一份。
+#   调大 worker_processes 时必须同步提高对应 worker 服务的 mem_limit，公式见 README。
+
+name: drawing-intelligence
+
+x-app-image: &app-image
+  build:
+    # 产品根 = drawing-intelligence/（含 pipeline_all/）
+    context: ..
+    dockerfile: deploy/Dockerfile
+    args:
+      PADDLE_DEVICE: ${PADDLE_DEVICE:-cpu}
+      TORCH_DEVICE: ${TORCH_DEVICE:-cpu}
+      PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}
+      BASE_IMAGE: ${BASE_IMAGE:-python:3.11-slim-bookworm}
+  image: drawing-intelligence/app:latest
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - ../pipeline_all/drawing_review_service/data:/app/pipeline_all/drawing_review_service/data
+    - ../pipeline_all/models_cache/paddlex:/root/.paddlex
+    - ../pipeline_all/models_cache/paddlex:/app/pipeline_all/models_cache/paddlex
+    - ./config:/app/deploy/config:ro
+    # 覆盖镜像内 127.0.0.1:8010；现场改 pipeline_all/config/model_license.yaml 或仅靠 env（需新镜像含 env 优先逻辑）
+    - ../pipeline_all/config/model_license.yaml:/app/pipeline_all/config/model_license.yaml:ro
+    # 公司许可 htlicense（地址/项目码）；开关优先 .env 的 LICENSE_ENABLED
+    - ../pipeline_all/license.yaml:/app/pipeline_all/license.yaml:ro
+    # 产品登录；出厂 enabled=false；有库时改 login.yaml + 写 login.local.yaml（勿提交密码）
+    - ../pipeline_all/config/login.yaml:/app/pipeline_all/config/login.yaml:ro
+    - ../pipeline_all/config/login.local.yaml:/app/pipeline_all/config/login.local.yaml:ro
+    # dimension API / Worker 异步任务元数据必须同盘，否则 Worker 报「任务不存在」
+    - ../pipeline_all/dimension_service/data:/app/pipeline_all/dimension_service/data
+    # 本机 Token（gitignore）；无文件时需自行 touch 或只靠 .env 的 LLM/VLM_API_TOKEN
+    - ../pipeline_all/config/shared.local.yaml:/app/pipeline_all/config/shared.local.yaml:ro
+  environment: &app-runtime-env
+    PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK: ${PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK:-True}
+    MODELS_CACHE_ENABLED: ${MODELS_CACHE_ENABLED:-true}
+    # 出厂关公司许可；现场 LicServer 就绪后 LICENSE_ENABLED=true
+    LICENSE_ENABLED: ${LICENSE_ENABLED:-false}
+    # 加密权重 DEK（独立 license_server，默认同机 8010）
+    MODEL_LICENSE_SERVER: ${MODEL_LICENSE_SERVER:-http://host.docker.internal:8010}
+    MODEL_LICENSE_USERNAME: ${MODEL_LICENSE_USERNAME:-demo-customer}
+    MODEL_LICENSE_PASSWORD: ${MODEL_LICENSE_PASSWORD:-demo-customer-pass}
+    MODEL_LICENSE_PUBLIC_KEY: ${MODEL_LICENSE_PUBLIC_KEY:-keys/signing_public.pem}
+    # LLM/VLM：须与 api_base_url 网关匹配；未设则回退各服务 yaml / shared.local
+    LLM_API_TOKEN: ${LLM_API_TOKEN:-}
+    VLM_API_TOKEN: ${VLM_API_TOKEN:-}
+    VLM_API_TOKENS: ${VLM_API_TOKENS:-}
+    # DWG structure_runner 旧逻辑只读 VLM_API_KEY；未单独配置时与 TOKEN 对齐
+    VLM_API_KEY: ${VLM_API_KEY:-${VLM_API_TOKEN:-}}
+    LLM_API_BASE_URL: ${LLM_API_BASE_URL:-}
+    VLM_API_BASE_URL: ${VLM_API_BASE_URL:-}
+    LLM_MODEL_NAME: ${LLM_MODEL_NAME:-}
+    VLM_MODEL_NAME: ${VLM_MODEL_NAME:-}
+    # 算力仓（GPU）；勿再默认 dimension:8068（解耦后会 404 /v1/drawing/layout）
+    AI_MODEL_SERVICE_URL: ${AI_MODEL_SERVICE_URL:-http://host.docker.internal:8100}
+    LAYOUT_API_BASE_URL: ${LAYOUT_API_BASE_URL:-http://host.docker.internal:8100}
+    DIMENSION_SERVICE_URL: ${DIMENSION_SERVICE_URL:-http://dimension:8068}
+    ORIENTATION_PUBLIC_BASE_URL: ${ORIENTATION_PUBLIC_BASE_URL:-}
+  restart: unless-stopped
+
+# HTTP 探活（镜像未装 curl，用标准库）
+x-health-http: &health-http
+  interval: 15s
+  timeout: 5s
+  retries: 12
+  start_period: 40s
+
+# 重服务（加载模型）拉长 start_period
+x-health-http-heavy: &health-http-heavy
+  interval: 20s
+  timeout: 8s
+  retries: 18
+  start_period: 180s
+
+services:
+  redis:
+    image: redis:7-alpine
+    pull_policy: if_not_present
+    ports:
+      - "${REDIS_HOST_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    mem_limit: ${REDIS_MEM_LIMIT:-512m}
+    cpus: ${REDIS_CPUS:-0.50}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  text-extract:
+    <<: *app-image
+    command: ["python", "-m", "text_extract_service"]
+    environment:
+      <<: *app-runtime-env
+      TEXT_EXTRACT_CONFIG: /app/deploy/config/text-extract.docker.yaml
+      DIMENSION_SERVICE_URL: ${DIMENSION_SERVICE_URL:-http://dimension:8068}
+      LLM_API_TOKEN: ${LLM_API_TOKEN:-}
+      VLM_API_TOKEN: ${VLM_API_TOKEN:-}
+      VLM_API_TOKENS: ${VLM_API_TOKENS:-}
+      VLM_API_KEY: ${VLM_API_KEY:-${VLM_API_TOKEN:-}}
+    ports:
+      - "${TEXT_EXTRACT_HOST_PORT:-8070}:8070"
+    mem_limit: ${TEXT_EXTRACT_MEM_LIMIT:-4g}
+    cpus: ${TEXT_EXTRACT_CPUS:-2.0}
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      <<: *health-http-heavy
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8070/health', timeout=5)",
+        ]
+
+  text-extract-worker:
+    <<: *app-image
+    command: ["python", "-m", "text_extract_service.workers"]
+    environment:
+      <<: *app-runtime-env
+      TEXT_EXTRACT_CONFIG: /app/deploy/config/text-extract.docker.yaml
+      DIMENSION_SERVICE_URL: ${DIMENSION_SERVICE_URL:-http://dimension:8068}
+      LLM_API_TOKEN: ${LLM_API_TOKEN:-}
+      VLM_API_TOKEN: ${VLM_API_TOKEN:-}
+      VLM_API_TOKENS: ${VLM_API_TOKENS:-}
+      VLM_API_KEY: ${VLM_API_KEY:-${VLM_API_TOKEN:-}}
+    # 容器总配额：被 queue.worker_processes 个进程共享（见 text-extract.docker.yaml）
+    mem_limit: ${TEXT_EXTRACT_WORKER_MEM_LIMIT:-8g}
+    cpus: ${TEXT_EXTRACT_WORKER_CPUS:-2.0}
+    depends_on:
+      redis:
+        condition: service_healthy
+      text-extract:
+        condition: service_healthy
+    healthcheck:
+      <<: *health-http
+      start_period: 60s
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import redis; redis.Redis.from_url('redis://redis:6379/2').ping()",
+        ]
+
+  dimension:
+    <<: *app-image
+    command: ["python", "-m", "dimension_service.serve"]
+    environment:
+      <<: *app-runtime-env
+      PIPELINE_CONFIG: /app/deploy/config/dimension-service.docker.yaml
+      DIMENSION_CONFIG: /app/deploy/config/dimension-service.docker.yaml
+      LLM_API_TOKEN: ${LLM_API_TOKEN:-}
+      VLM_API_TOKEN: ${VLM_API_TOKEN:-}
+      VLM_API_TOKENS: ${VLM_API_TOKENS:-}
+    ports:
+      - "${DIMENSION_HOST_PORT:-8068}:8068"
+    mem_limit: ${DIMENSION_MEM_LIMIT:-4g}
+    cpus: ${DIMENSION_CPUS:-2.0}
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      <<: *health-http-heavy
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8068/health', timeout=5)",
+        ]
+
+  dimension-worker:
+    <<: *app-image
+    command: ["python", "-m", "dimension_service.workers"]
+    environment:
+      <<: *app-runtime-env
+      PIPELINE_CONFIG: /app/deploy/config/dimension-service.docker.yaml
+      DIMENSION_CONFIG: /app/deploy/config/dimension-service.docker.yaml
+      LLM_API_TOKEN: ${LLM_API_TOKEN:-}
+      VLM_API_TOKEN: ${VLM_API_TOKEN:-}
+      VLM_API_TOKENS: ${VLM_API_TOKENS:-}
+    mem_limit: ${DIMENSION_WORKER_MEM_LIMIT:-8g}
+    cpus: ${DIMENSION_WORKER_CPUS:-2.0}
+    depends_on:
+      redis:
+        condition: service_healthy
+      dimension:
+        condition: service_healthy
+    healthcheck:
+      <<: *health-http
+      start_period: 60s
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import redis; redis.Redis.from_url('redis://redis:6379/3').ping()",
+        ]
+
+  orientation:
+    <<: *app-image
+    command: ["python", "-m", "orientation_service.serve"]
+    environment:
+      <<: *app-runtime-env
+      PIPELINE_CONFIG: /app/deploy/config/orientation-service.docker.yaml
+      ORIENTATION_CONFIG: /app/deploy/config/orientation-service.docker.yaml
+      DIMENSION_SERVICE_URL: http://dimension:8068
+    ports:
+      - "${ORIENTATION_HOST_PORT:-8069}:8069"
+    mem_limit: ${ORIENTATION_MEM_LIMIT:-2g}
+    cpus: ${ORIENTATION_CPUS:-1.0}
+    depends_on:
+      dimension:
+        condition: service_healthy
+    healthcheck:
+      <<: *health-http-heavy
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8069/health', timeout=5)",
+        ]
+
+  audit-model:
+    <<: *app-image
+    command: ["python", "-m", "audit_model_service"]
+    environment:
+      <<: *app-runtime-env
+      AUDIT_MODEL_CONFIG: /app/deploy/config/audit-model.docker.yaml
+      LLM_API_TOKEN: ${LLM_API_TOKEN:-}
+      VLM_API_TOKEN: ${VLM_API_TOKEN:-}
+      VLM_API_TOKENS: ${VLM_API_TOKENS:-}
+    ports:
+      - "${AUDIT_MODEL_HOST_PORT:-8071}:8071"
+    mem_limit: ${AUDIT_MODEL_MEM_LIMIT:-2g}
+    cpus: ${AUDIT_MODEL_CPUS:-1.0}
+    healthcheck:
+      <<: *health-http
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8071/health', timeout=5)",
+        ]
+
+  audit-engine:
+    <<: *app-image
+    command: ["python", "-m", "audit_engine_service"]
+    environment:
+      <<: *app-runtime-env
+      AUDIT_ENGINE_CONFIG: /app/deploy/config/audit-engine.docker.yaml
+    ports:
+      - "${AUDIT_ENGINE_HOST_PORT:-8075}:8075"
+    mem_limit: ${AUDIT_ENGINE_MEM_LIMIT:-1g}
+    cpus: ${AUDIT_ENGINE_CPUS:-0.5}
+    healthcheck:
+      <<: *health-http
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8075/health', timeout=5)",
+        ]
+
+  config-schema:
+    <<: *app-image
+    command: ["python", "-m", "config_schema_service"]
+    environment:
+      <<: *app-runtime-env
+      CONFIG_SCHEMA_CONFIG: /app/deploy/config/config-schema.docker.yaml
+      LLM_API_TOKEN: ${LLM_API_TOKEN:-}
+      VLM_API_TOKEN: ${VLM_API_TOKEN:-}
+      VLM_API_TOKENS: ${VLM_API_TOKENS:-}
+    ports:
+      - "${CONFIG_SCHEMA_HOST_PORT:-8072}:8072"
+    mem_limit: ${CONFIG_SCHEMA_MEM_LIMIT:-1g}
+    cpus: ${CONFIG_SCHEMA_CPUS:-0.50}
+    healthcheck:
+      <<: *health-http
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8072/health', timeout=5)",
+        ]
+
+  standard:
+    <<: *app-image
+    command: ["python", "-m", "standard_service"]
+    environment:
+      <<: *app-runtime-env
+      STANDARD_SERVICE_CONFIG: /app/deploy/config/standard.docker.yaml
+      LLM_API_TOKEN: ${LLM_API_TOKEN:-}
+      VLM_API_TOKEN: ${VLM_API_TOKEN:-}
+      VLM_API_TOKENS: ${VLM_API_TOKENS:-}
+    ports:
+      - "${STANDARD_HOST_PORT:-8073}:8073"
+    mem_limit: ${STANDARD_MEM_LIMIT:-4g}
+    cpus: ${STANDARD_CPUS:-2.0}
+    healthcheck:
+      <<: *health-http-heavy
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8073/health', timeout=5)",
+        ]
+
+  gateway:
+    <<: *app-image
+    command: ["python", "-m", "drawing_review_service.cli", "serve", "--host", "0.0.0.0", "--port", "8080"]
+    environment:
+      <<: *app-runtime-env
+      REVIEW_CONFIG: /app/deploy/config/review-gateway.docker.yaml
+      LLM_API_TOKEN: ${LLM_API_TOKEN:-}
+      VLM_API_TOKEN: ${VLM_API_TOKEN:-}
+      VLM_API_TOKENS: ${VLM_API_TOKENS:-}
+      DIMENSION_SERVICE_URL: ${DIMENSION_SERVICE_URL:-http://dimension:8068}
+      ORIENTATION_SERVICE_URL: ${ORIENTATION_SERVICE_URL:-http://orientation:8069}
+    ports:
+      - "${GATEWAY_HOST_PORT:-8080}:8080"
+    mem_limit: ${GATEWAY_MEM_LIMIT:-2g}
+    cpus: ${GATEWAY_CPUS:-1.0}
+    depends_on:
+      redis:
+        condition: service_healthy
+      text-extract:
+        condition: service_healthy
+      dimension:
+        condition: service_healthy
+      orientation:
+        condition: service_healthy
+      audit-model:
+        condition: service_healthy
+      audit-engine:
+        condition: service_healthy
+      config-schema:
+        condition: service_healthy
+      standard:
+        condition: service_healthy
+    healthcheck:
+      <<: *health-http
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)",
+        ]
+
+  gateway-worker:
+    <<: *app-image
+    command: ["python", "-m", "drawing_review_service.cli", "worker"]
+    environment:
+      <<: *app-runtime-env
+      REVIEW_CONFIG: /app/deploy/config/review-gateway.docker.yaml
+      LLM_API_TOKEN: ${LLM_API_TOKEN:-}
+      VLM_API_TOKEN: ${VLM_API_TOKEN:-}
+      VLM_API_TOKENS: ${VLM_API_TOKENS:-}
+      DIMENSION_SERVICE_URL: ${DIMENSION_SERVICE_URL:-http://dimension:8068}
+      ORIENTATION_SERVICE_URL: ${ORIENTATION_SERVICE_URL:-http://orientation:8069}
+    # 总配额由 queue.worker_processes 共享（docker yaml 默认 2）
+    mem_limit: ${GATEWAY_WORKER_MEM_LIMIT:-4g}
+    cpus: ${GATEWAY_WORKER_CPUS:-2.0}
+    depends_on:
+      redis:
+        condition: service_healthy
+      gateway:
+        condition: service_healthy
+      text-extract-worker:
+        condition: service_started
+      dimension-worker:
+        condition: service_started
+      audit-model:
+        condition: service_started
+      audit-engine:
+        condition: service_started
+    healthcheck:
+      <<: *health-http
+      start_period: 60s
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import redis; redis.Redis.from_url('redis://redis:6379/1').ping()",
+        ]
+
+volumes:
+  redis_data:

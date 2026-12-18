@@ -1,0 +1,6 @@
+# GPU 推理已迁到独立的 ai-model-service，本 overlay 不再给业务容器挂 GPU。
+# 保留文件以免旧脚本 `-f compose.gpu.yml` 报缺文件。
+#
+# 用法：GPU 推理请启动 ai-model-service；本仓 docker compose 只跑 CPU 业务服务。
+
+services: {}

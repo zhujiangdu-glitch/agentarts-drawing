@@ -1,0 +1,20 @@
+{
+  "id": "fs_tag_02",
+  "tags": [
+    "title_block",
+    "revisions",
+    "bom"
+  ],
+  "tags_zh": [
+    "标题栏",
+    "变更栏",
+    "明细栏"
+  ],
+  "note": "右下整块：标题+空变更表头+上方粘连明细主列（有表头）；空变更表头标 revisions",
+  "crop_files": [
+    "image.png"
+  ],
+  "status": "ready",
+  "exclude_from_eval": true,
+  "in_shot_set": true
+}

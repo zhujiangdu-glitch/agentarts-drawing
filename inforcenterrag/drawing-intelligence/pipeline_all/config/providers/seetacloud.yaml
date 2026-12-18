@@ -1,0 +1,39 @@
+# SeetaCloud / 私域 vLLM（OpenAI 兼容）
+# 示例端点与 demo.py 一致；实例重建后请改 api_base_url。
+# 用法：在 shared.local.yaml：
+#   _include:
+#     - providers/seetacloud.yaml
+# Token 可填 EMPTY（多数私域网关不校验）。
+# 详细说明见同目录 README.md。
+
+llm:
+  provider: seetacloud
+  api_base_url: https://u1072300-wt43-67c54bcc.bjb1.seetacloud.com:8443
+  model_name: Qwen3.8-27B
+  timeout_sec: 300
+  openai_compat:
+    request_json_object: true
+    # Qwen3.8 默认会走 reasoning；为 true 时请求体带 enable_thinking=false，否则 content 常为空
+    send_thinking_flags: true
+  retry:
+    max_attempts: 6
+    interval_sec: 2.0
+    max_interval_sec: 30.0
+    exponential_backoff: true
+    rotate_token_on_retry: false
+
+vlm:
+  provider: seetacloud
+  api_base_url: https://u1072300-wt43-67c54bcc.bjb1.seetacloud.com:8443
+  # 与 --served-model-name 一致；该部署为多模态 VL
+  model_name: Qwen3.8-27B
+  timeout_sec: 300
+  openai_compat:
+    request_json_object: true
+    send_thinking_flags: true
+  retry:
+    max_attempts: 6
+    interval_sec: 2.0
+    max_interval_sec: 30.0
+    exponential_backoff: true
+    rotate_token_on_retry: false

@@ -1,0 +1,27 @@
+# 模型加密工具配置（开发阶段）
+
+# 主密钥：用于加密 license_store 中的 DEK（32 字节 = 64 hex）
+master_key: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+drawing_intelligence_root: "../drawing-intelligence"
+ai_model_service_root: "../ai-model-service"
+license_server_root: "../license_server"
+
+models:
+  layout_rtdetr:
+    version: v4
+    key_id: layout-rtdetr-v4-key-001
+    source: model_weights/layout_rtdetr/v4/model.pt
+    destination: model_weights/layout_rtdetr/v4/model.pt.enc
+
+  symbol_yolo:
+    version: v9
+    key_id: symbol-yolo-v9-key-001
+    source: model_weights/symbol_yolo/v9/model.pt
+    destination: model_weights/symbol_yolo/v9/model.pt.enc
+
+license_store:
+  path: data/license_store.json
+
+# 加密完成后是否删除明文 .pt（开发阶段可设为 false 保留备份）
+remove_plaintext: true

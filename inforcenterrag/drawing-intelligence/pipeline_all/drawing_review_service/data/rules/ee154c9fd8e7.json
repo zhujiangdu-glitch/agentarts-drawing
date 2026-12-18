@@ -1,0 +1,37 @@
+{
+  "rule_id": "ee154c9fd8e7",
+  "name": "直径标注中直径大小判定",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "diameter",
+  "audit_prompt": "直径符号后的数值大于20",
+  "enabled": true,
+  "severity": "ERROR",
+  "batch_size": 1,
+  "version": 1,
+  "created_at": "2026-07-13T06:49:43+00:00",
+  "package_id": "67ca9a8d4b90",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "audit_conditions": [],
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/ee154c9fd8e7/positive/img_v3_0213j_11bd2987-0635-490f-aab0-4651813b2bcg.jpg",
+        "description": "直径符号后的数值为158大于20，这是直径符号后的数值大于20的正例示例"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/ee154c9fd8e7/negative/img_v3_0213j_69ab7176-3771-42c5-9ede-4f2261ec95bg.jpg",
+        "description": "直径符号后的数值为15小于20，这是直径符号后的数值大于20的反例示例"
+      }
+    ]
+  },
+  "package_ids": [
+    "67ca9a8d4b90"
+  ]
+}

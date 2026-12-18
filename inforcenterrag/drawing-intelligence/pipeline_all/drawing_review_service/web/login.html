@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>登录 — 图纸智能审核平台</title>
+  <link rel="stylesheet" href="/static/style.css?v=20260831a" />
+  <style>
+    body.login-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+    .login-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem 2rem;
+      min-height: 56px;
+      background: linear-gradient(90deg, var(--ht-primary) 0%, var(--ht-primary-active) 100%);
+      color: var(--ht-text-on-primary);
+      box-shadow: 0 2px 8px rgba(0, 91, 171, 0.2);
+    }
+    .login-header .brand-logo { height: 36px; width: auto; }
+    .login-header h1 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin: 0;
+      color: var(--ht-text-on-primary);
+    }
+    .login-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      padding: 2rem;
+    }
+    .login-card h2 {
+      font-size: 1.25rem;
+      margin: 0 0 0.5rem;
+      color: var(--text);
+    }
+    .login-card .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+    .login-field {
+      display: block;
+      margin-bottom: 1rem;
+    }
+    .login-field span {
+      display: block;
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    .login-field input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+    .login-field input:focus {
+      outline: none;
+      border-color: var(--ht-primary);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .login-error {
+      display: none;
+      margin-bottom: 1rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: 6px;
+      background: #fef2f2;
+      color: var(--fail);
+      font-size: 0.875rem;
+    }
+    .login-error.visible { display: block; }
+    .login-submit {
+      width: 100%;
+      margin-top: 0.5rem;
+      padding: 0.65rem 1rem;
+      border: 0;
+      border-radius: 6px;
+      background: var(--ht-primary);
+      color: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .login-submit:hover { background: var(--ht-primary-hover); }
+    .login-submit:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body class="login-page">
+  <header class="login-header">
+    <img
+      class="brand-logo"
+      src="/static/assets/hoteam-logo.png"
+      alt="华天软件"
+      onerror="this.onerror=null;this.src='/static/assets/hoteam-logo.svg';"
+    />
+    <h1>图纸智能审核平台</h1>
+  </header>
+
+  <main class="login-main">
+    <div class="login-card">
+      <h2>账号登录</h2>
+      <p class="subtitle">请使用 InforCenter PLM 账号登录</p>
+      <div id="login-error" class="login-error" role="alert"></div>
+      <label class="login-field">
+        <span>用户编号</span>
+        <input id="usercode" type="text" autocomplete="username" autofocus />
+      </label>
+      <label class="login-field">
+        <span>密码</span>
+        <input id="password" type="password" autocomplete="current-password" />
+      </label>
+      <button id="btn-login" type="button" class="login-submit">登录</button>
+    </div>
+  </main>
+
+  <script>
+    function nextUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const next = params.get("next");
+      if (next && next.startsWith("/") && !next.startsWith("//")) {
+        return next;
+      }
+      return "/";
+    }
+
+    function showError(message) {
+      const el = document.getElementById("login-error");
+      el.textContent = message || "登录失败";
+      el.classList.add("visible");
+    }
+
+    function clearError() {
+      const el = document.getElementById("login-error");
+      el.textContent = "";
+      el.classList.remove("visible");
+    }
+
+    async function doLogin() {
+      clearError();
+      const btn = document.getElementById("btn-login");
+      const usercode = document.getElementById("usercode").value.trim();
+      const password = document.getElementById("password").value;
+      if (!usercode) {
+        showError("请输入用户编号");
+        return;
+      }
+      if (!password) {
+        showError("请输入密码");
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "登录中…";
+      try {
+        const resp = await fetch("/api/auth/login", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ usercode, password }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          const detail = data.detail;
+          let message = "账号或密码错误";
+          if (typeof detail === "string") {
+            message = detail;
+          } else if (detail && typeof detail === "object") {
+            message = detail.message || message;
+            if (detail.code === "init_password") {
+              message = "您使用的是初始密码，请先在 PLM 中修改密码后再登录";
+            } else if (detail.code === "dimission") {
+              message = "离职用户不能登录";
+            }
+          }
+          showError(message);
+          return;
+        }
+        window.location.href = nextUrl();
+      } catch (e) {
+        showError(String(e.message || e));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "登录";
+      }
+    }
+
+    document.getElementById("btn-login").addEventListener("click", doLogin);
+    document.getElementById("password").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") doLogin();
+    });
+    document.getElementById("usercode").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("password").focus();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "rule_id": "164dfa38cabc",
+  "name": "线轮廓度判定",
+  "rule_category": "natural_language",
+  "review_area": "drawing_area",
+  "text_audit_grain": "area",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-07-13T07:46:27+00:00",
+  "package_ids": [
+    "3512419be5f7"
+  ],
+  "package_id": "3512419be5f7",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "updated_at": "2026-09-21T01:26:53+00:00",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "geometric_tolerance",
+  "audit_prompt": "当线轮廓度标注的框格小于3时判对，否则判错；",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/164dfa38cabc/positive/屏幕截图 2026-07-14 160507.png",
+        "description": "线轮廓度标注的框格为2，小于3，正确"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/164dfa38cabc/negative/屏幕截图 2026-07-14 160420.png",
+        "description": "线轮廓度标注的框格为4，大于3，错误"
+      }
+    ]
+  },
+  "annotation_type": {
+    "id": "tolerance_feature_profile_of_line",
+    "label_zh": "线轮廓度",
+    "value": "profile_of_line",
+    "parentField": "tolerance_feature"
+  }
+}

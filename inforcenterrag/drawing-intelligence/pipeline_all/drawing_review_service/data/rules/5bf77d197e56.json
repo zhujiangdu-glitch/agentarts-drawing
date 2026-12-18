@@ -1,0 +1,30 @@
+{
+  "rule_id": "5bf77d197e56",
+  "name": "附加栏标识填写判定",
+  "rule_category": "natural_language",
+  "review_area": "additional_block",
+  "text_audit_grain": "item",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-08-25T02:49:42+00:00",
+  "package_id": "dbf0eb9426d0",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "updated_at": "2026-08-25T07:20:23+00:00",
+  "rule_type": "TEXT_AREA",
+  "target_area_or_class": "additional_block",
+  "audit_prompt": "附加栏中必须存在“旧底图总号”这一栏目名称（标识）。该栏目对应的具体数值允许为空白，但若图纸中完全未找到“旧底图总号”的标识字样，则判定为错误。",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [],
+    "negative": []
+  },
+  "property": "旧底图总号",
+  "package_ids": [
+    "dbf0eb9426d0"
+  ]
+}

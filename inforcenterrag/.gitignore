@@ -1,0 +1,5 @@
+drawing_parse_service/src/dimension_service/前端测试/upload/*
+drawing_parse_service/src/dimension_service/前端测试/vlm_token.txt
+drawing_parse_service/src/dimension_service/前端测试/vlm_tech_req_logs/*
+drawing_recognize/data/
+drawing_recognize/.env

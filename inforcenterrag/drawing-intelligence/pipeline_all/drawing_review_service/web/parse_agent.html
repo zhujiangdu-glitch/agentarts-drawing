@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>智能识图 · 解析结果</title>
+  <link rel="stylesheet" href="/static/style.css?v=20260928c" />
+  <style>
+    body.parse-agent-mode .header .tabs,
+    body.parse-agent-mode .header-user { display: none !important; }
+    body.parse-agent-mode .brand-title { font-size: 1.1rem; }
+    body.parse-agent-mode .container { max-width: 100%; padding: 0.75rem 1rem; width: 100%; box-sizing: border-box; }
+    body.parse-agent-mode #panel-parse { display: block !important; width: 100%; }
+    body.parse-agent-mode .tab-with-sidebar { grid-template-columns: 1fr; width: 100%; }
+    body.parse-agent-mode .tab-with-sidebar .task-sidebar { display: none !important; }
+    body.parse-agent-mode .tab-main-content { min-width: 0; width: 100%; }
+    /* 勿用 flex 覆盖 .parse-split 的 grid，否则左右分栏塌缩到左侧 */
+    body.parse-agent-mode #parse-content.parse-split {
+      display: grid !important;
+      width: 100%;
+      --parse-left-pct: 72%;
+    }
+    body.parse-agent-mode .parse-head-card { width: 100%; }
+  </style>
+  <script>window.__PARSE_AGENT__ = {
+    jobId: "__JOB_ID__",
+    parseEndpoint: "/api/recognize/__JOB_ID__/viewer"
+  };</script>
+</head>
+<body class="parse-agent-mode">
+  <header class="header">
+    <div class="brand">
+      <img class="brand-logo" src="/static/assets/hoteam-logo.svg" alt="" />
+      <h1 class="brand-title">智能识图 · 解析结果</h1>
+    </div>
+    <nav class="tabs"></nav>
+    <div class="header-user"></div>
+  </header>
+  <main class="container">
+    <section id="panel-parse" class="panel active">
+      <div class="tab-with-sidebar">
+        <aside class="task-sidebar card hidden"></aside>
+        <div class="tab-main-content">
+          <div class="card compact parse-head-card">
+            <div class="parse-head-row">
+              <div id="parse-meta" class="parse-meta muted">加载中…</div>
+              <div id="parse-status-bar" class="parse-status-bar hidden"></div>
+            </div>
+          </div>
+          <div id="parse-content" class="parse-split">
+            <div class="card parse-viewer-card">
+              <div class="viewer-toolbar">
+                <span>原图</span>
+                <label class="zoom-focus-control hidden" id="ann-focus-zoom-wrap">
+                  <span class="muted sm">定位放大</span>
+                  <input type="range" id="ann-focus-zoom" min="0.08" max="8" step="0.01" value="0.5" />
+                  <span id="ann-focus-zoom-val" class="muted sm">0.5×</span>
+                </label>
+                <button class="btn ghost sm" id="btn-zoom-reset" type="button">重置视图</button>
+              </div>
+              <div id="panzoom-viewport" class="panzoom-viewport">
+                <div id="panzoom-inner" class="panzoom-inner">
+                  <img id="parse-image" alt="原图" draggable="false" />
+                  <canvas id="parse-pdf-canvas" class="drawing-pdf-base hidden" aria-hidden="true"></canvas>
+                  <div id="parse-tile-layer" class="drawing-tile-layer hidden" aria-hidden="true"></div>
+                  <canvas id="parse-bbox-canvas"></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="parse-split-handle" id="parse-split-handle" role="separator" aria-orientation="vertical" tabindex="0"></div>
+            <div class="card parse-data-card">
+              <div class="parse-result-toolbar">
+                <div class="parse-result-toolbar-left">
+                  <span class="parse-result-title">识别结果</span>
+                  <span id="parse-tab-summary" class="parse-tab-summary muted sm"></span>
+                </div>
+                <div class="parse-result-search">
+                  <input type="search" id="parse-tab-search" placeholder="在当前 Tab 中搜索" autocomplete="off" />
+                  <div class="parse-search-nav">
+                    <button type="button" class="btn ghost sm icon-btn" id="parse-search-prev" disabled>↑</button>
+                    <span id="parse-search-count" class="parse-search-count muted sm">0/0</span>
+                    <button type="button" class="btn ghost sm icon-btn" id="parse-search-next" disabled>↓</button>
+                  </div>
+                  <button type="button" class="btn primary sm" id="parse-search-run">搜索</button>
+                </div>
+              </div>
+              <nav class="sub-tabs parse-area-tabs" id="parse-sub-tabs">
+                <button class="sub-tab active" data-parse-tab="title_block">标题栏</button>
+                <button class="sub-tab" data-parse-tab="bom">明细栏</button>
+                <button class="sub-tab" data-parse-tab="revisions">变更栏</button>
+                <button class="sub-tab" data-parse-tab="additional_block">附加栏</button>
+                <button class="sub-tab" data-parse-tab="technical_requirements">技术要求</button>
+                <button class="sub-tab" data-parse-tab="annotations">绘图区</button>
+              </nav>
+              <div id="parse-sub-panels" class="parse-sub-panels"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="image-lightbox" class="image-lightbox hidden" aria-hidden="true">
+    <button type="button" class="image-lightbox-close" id="image-lightbox-close" aria-label="关闭">×</button>
+    <img id="image-lightbox-img" alt="" />
+  </div>
+  <script src="/static/assets/pdfjs/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "/static/assets/pdfjs/pdf.worker.min.js";
+    }
+  </script>
+  <script src="/static/pdf-viewer.js?v=20260924i"></script>
+  <script src="/static/dimension_display.js?v=20260928b"></script>
+  <script src="/static/app.js?v=20261010a"></script>
+</body>
+</html>

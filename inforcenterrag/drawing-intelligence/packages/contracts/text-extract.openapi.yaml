@@ -1,0 +1,101 @@
+openapi: 3.0.3
+info:
+  title: text-extract-service
+  version: 0.1.0-draft
+  description: |
+    版面 + OCR + VLM 文本四块（标题栏/明细/变更/技术要求）。
+    完整集成说明见 pipeline_all/text_extract_service/docs/API.md（与 dimension_service/docs/API.md 对齐）。
+
+paths:
+  /health:
+    get:
+      responses:
+        "200":
+          description: OK
+
+  /v1/jobs:
+    post:
+      summary: 创建文本解析任务（异步）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [image_path, output_dir]
+              properties:
+                image_path:
+                  type: string
+                  description: 共享存储上的页图绝对路径
+                job_id:
+                  type: string
+                output_dir:
+                  type: string
+                  description: 写入 text_coord 产物目录
+                dpi:
+                  type: integer
+                  default: 150
+      responses:
+        "202":
+          description: 已入队
+        "200":
+          description: 队列关闭时同步完成
+
+  /v1/jobs/{task_id}:
+    get:
+      summary: 查询任务状态与产物路径
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 含 text_areas、artifacts（merged.json / coord_meta 路径）
+
+  /v1/extract/sync:
+    post:
+      summary: 按服务器本地路径同步解析
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [image_path, output_dir]
+              properties:
+                image_path:
+                  type: string
+                output_dir:
+                  type: string
+                dpi:
+                  type: integer
+      responses:
+        "200":
+          description: ExtractResponse（顶层 text_areas）
+
+  /v1/extract/upload:
+    post:
+      summary: 上传图片或 PDF 同步解析（对齐 dimension upload）
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                dpi:
+                  type: integer
+                job_label:
+                  type: string
+                pages:
+                  type: string
+                  description: 仅 PDF，1-based；多页时只处理第一页
+      responses:
+        "200":
+          description: ExtractResponse；artifacts 含 upload_work_root
+        "400":
+          description: 空文件 / 类型不支持 / PDF 页码非法

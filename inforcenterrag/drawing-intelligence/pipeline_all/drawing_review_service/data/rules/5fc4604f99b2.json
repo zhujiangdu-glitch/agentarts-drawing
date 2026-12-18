@@ -1,0 +1,30 @@
+{
+  "rule_id": "5fc4604f99b2",
+  "name": "附加栏关键字判定",
+  "rule_category": "natural_language",
+  "review_area": "additional_block",
+  "text_audit_grain": "item",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-08-25T02:49:42+00:00",
+  "package_id": "dbf0eb9426d0",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "updated_at": "2026-08-25T07:31:15+00:00",
+  "rule_type": "TEXT_AREA",
+  "target_area_or_class": "additional_block",
+  "audit_prompt": "附加栏中的“底图总号”对应的值中需要包含特定的项目前缀（例如“PRJ”或“DT”），若没有“底图总号”标识，或者其对应的值中未检测到该关键字，则判定为错误。",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [],
+    "negative": []
+  },
+  "property": "底图总号",
+  "package_ids": [
+    "dbf0eb9426d0"
+  ]
+}

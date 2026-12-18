@@ -1,0 +1,27 @@
+{
+  "rule_id": "7ce3d0e8d95a",
+  "name": "变更栏填写判定",
+  "rule_type": "TEXT_AREA",
+  "target_area_or_class": "revisions",
+  "audit_prompt": "变更栏中要求必须有“日期”标识，若没有则判错",
+  "enabled": true,
+  "severity": "ERROR",
+  "batch_size": 1,
+  "version": 1,
+  "created_at": "2026-07-13T07:56:57+00:00",
+  "package_id": "1965bd719693",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "audit_conditions": [],
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [],
+    "negative": []
+  },
+  "package_ids": [
+    "1965bd719693"
+  ]
+}

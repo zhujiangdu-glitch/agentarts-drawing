@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>图纸智能审核平台</title>
+  <link rel="stylesheet" href="/static/style.css?v=20261103a" />
+  <link rel="stylesheet" href="/static/rule-entry.css?v=20260924e" />
+</head>
+<body>
+  <header class="header" id="app-header">
+    <div class="brand">
+      <img
+        class="brand-logo"
+        src="/static/assets/hoteam-logo.png"
+        alt="华天软件"
+        onerror="this.onerror=null;this.src='/static/assets/hoteam-logo.svg';"
+      />
+      <h1 class="brand-title">图纸智能审核平台</h1>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="review">新建任务</button>
+      <button class="tab" data-tab="parse">图纸解析</button>
+      <button class="tab" data-tab="report">审核报告</button>
+      <button class="tab" data-tab="jobs">历史任务</button>
+      <button class="tab" data-tab="rules">规则中心</button>
+      <button class="tab" data-tab="config">配置管理</button>
+      <button class="tab" data-tab="standards">标准管理</button>
+    </nav>
+    <div class="header-user" id="header-user">
+      <span class="header-user-name" id="header-user-name"></span>
+      <button type="button" class="header-logout-btn" id="btn-logout">退出</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 新建任务 -->
+    <section id="panel-review" class="panel active">
+      <div class="card review-create-card">
+        <h2>新建审核任务</h2>
+        <div class="review-create-top">
+          <label class="field">
+            <span>任务名称</span>
+            <input type="text" id="task-name" placeholder="请输入" />
+          </label>
+          <div class="field">
+            <span>审核规则包</span>
+            <div class="tag-select" id="job-rule-packages">
+              <div class="tag-select-box" id="job-package-box" tabindex="0" role="combobox" aria-expanded="false">
+                <div class="tag-select-tags" id="job-package-tags"></div>
+                <span class="tag-select-placeholder" id="job-package-placeholder">请选择审核规则包</span>
+                <span class="tag-select-caret" aria-hidden="true">▾</span>
+              </div>
+              <div class="tag-select-menu hidden" id="job-package-menu" role="listbox"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="job-upload-dropzone" id="job-upload-dropzone">
+          <input type="file" id="drawing-file-single" class="hidden-input" accept=".pdf,application/pdf,.dwg,.prt,.png,.jpg,.jpeg,image/png,image/jpeg" />
+          <input type="file" id="drawing-files" class="hidden-input" multiple accept=".pdf,application/pdf,.dwg,.prt,.png,.jpg,.jpeg,image/png,image/jpeg" />
+          <input type="file" id="drawing-folder" class="hidden-input" webkitdirectory directory multiple />
+          <div class="job-upload-dropzone-inner">
+            <div class="config-dropzone-icon" aria-hidden="true">📄</div>
+            <p class="config-dropzone-title">拖拽文件或文件夹到此处，或点击选择</p>
+            <p class="config-dropzone-hint muted sm">仅支持 PDF、DWG、PRT、PNG、JPG、JPEG · 单文件 / 多文件 / 文件夹</p>
+            <div class="upload-pick-wrap" id="job-upload-pick-wrap">
+              <button type="button" class="btn ghost sm" id="btn-job-pick-files">选择文件 ▾</button>
+              <div class="upload-pick-menu hidden" id="job-upload-pick-menu" role="menu">
+                <button type="button" class="upload-pick-option" data-pick-mode="single" role="menuitem">单个文件</button>
+                <button type="button" class="upload-pick-option" data-pick-mode="multi" role="menuitem">多个文件</button>
+                <button type="button" class="upload-pick-option" data-pick-mode="folder" role="menuitem">文件夹</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="upload-file-list" class="upload-file-list hidden"></div>
+        <div id="prt-group-panel" class="prt-group-panel hidden">
+          <div class="prt-group-panel-head">
+            <h3>PRT 分组</h3>
+            <p class="hint muted sm">按完整文件名前缀自动匹配 3D 模型；一行一个任务。未绑定模型时可补充上传或手动选择。</p>
+          </div>
+          <div id="prt-group-list" class="prt-group-list"></div>
+          <input type="file" id="prt-model-append-input" class="hidden-input" accept=".prt" />
+        </div>
+        <div id="pdf-options" class="field full hidden">
+          <span>PDF 页码选择</span>
+          <div class="pdf-row">
+            <select id="pdf-pages-mode">
+              <option value="1">仅第 1 页</option>
+              <option value="all">全部页面</option>
+              <option value="custom">自定义页码</option>
+            </select>
+            <input type="text" id="pdf-pages-custom" class="hidden" placeholder="如 1,3-5" />
+            <span id="pdf-page-hint" class="hint muted"></span>
+          </div>
+          <p class="hint muted">批量上传时，页码规则将应用于每一个 PDF 文件。多页 PDF 请选择「全部页面」或自定义页码。</p>
+        </div>
+
+        <div class="actions review-create-actions">
+          <button type="button" class="btn primary" id="btn-start-audit" disabled>开始审核</button>
+          <span id="job-status" class="status-text"></span>
+        </div>
+        <div id="job-batch-progress" class="job-batch-progress hidden" aria-live="polite"></div>
+        <div id="job-log" class="job-log hidden"></div>
+      </div>
+    </section>
+
+    <!-- 历史任务 -->
+    <section id="panel-jobs" class="panel">
+      <div class="card">
+        <div class="jobs-sticky-toolbar" id="jobs-sticky-toolbar">
+          <div class="list-toolbar">
+            <h2>历史任务</h2>
+            <div class="toolbar-actions">
+              <label class="check-label"><input type="checkbox" id="job-select-all" /> 全选</label>
+              <button class="btn ghost danger" id="btn-batch-delete" disabled>删除所选</button>
+            </div>
+          </div>
+          <div class="job-list-filters" id="job-filter-bar">
+            <div class="job-search-wrap">
+              <span class="job-search-icon" aria-hidden="true">⌕</span>
+              <input type="search" id="job-search-input" placeholder="搜索任务名称或图纸名称" autocomplete="off" />
+            </div>
+            <div class="job-filter-row">
+              <label class="field sm">
+                <span>审核结果</span>
+                <select id="job-filter-result" class="rule-filter-select sm">
+                  <option value="all">全部</option>
+                  <option value="PASS">通过</option>
+                  <option value="FAIL">未通过</option>
+                  <option value="NONE">暂无报告</option>
+                </select>
+              </label>
+              <label class="field sm">
+                <span>审核规则包</span>
+                <select id="job-filter-package" class="rule-filter-select sm">
+                  <option value="all">全部</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div id="jobs-action-toast" class="jobs-action-toast hidden" role="status" aria-live="polite"></div>
+        <p id="job-filter-hint" class="job-filter-hint muted sm hidden"></p>
+        <div id="job-list" class="job-list"></div>
+      </div>
+    </section>
+
+    <!-- 解析结果 -->
+    <section id="panel-parse" class="panel">
+      <div class="tab-with-sidebar">
+        <aside class="task-sidebar card">
+          <h3>任务列表</h3>
+          <div id="parse-job-picker" class="task-picker-list muted">加载中…</div>
+        </aside>
+        <div class="tab-main-content">
+          <div id="parse-idle" class="card compact parse-head-card">
+            <div class="parse-meta muted">从左侧选择任务查看解析结果</div>
+          </div>
+          <div id="parse-content" class="parse-split hidden">
+            <div class="card parse-viewer-card">
+              <div class="viewer-toolbar">
+                <div class="parse-viewer-heading">
+                  <div id="parse-meta" class="parse-meta"></div>
+                </div>
+                <label class="zoom-focus-control hidden" id="ann-focus-zoom-wrap" title="当前图纸缩放倍数">
+                  <span class="muted sm">定位放大</span>
+                  <input type="range" id="ann-focus-zoom" min="0.08" max="8" step="0.01" value="0.5" />
+                  <span id="ann-focus-zoom-val" class="muted sm">0.5×</span>
+                </label>
+                <button class="btn ghost sm" id="btn-zoom-reset">重置视图</button>
+              </div>
+              <div id="panzoom-viewport" class="panzoom-viewport">
+                <div id="panzoom-inner" class="panzoom-inner">
+                  <img id="parse-image" alt="原图" draggable="false" />
+                  <canvas id="parse-pdf-canvas" class="drawing-pdf-base hidden" aria-hidden="true"></canvas>
+                  <div id="parse-tile-layer" class="drawing-tile-layer hidden" aria-hidden="true"></div>
+                </div>
+                <canvas id="parse-bbox-canvas"></canvas>
+              </div>
+            </div>
+            <div class="parse-split-handle" id="parse-split-handle" role="separator" aria-orientation="vertical" aria-label="拖拽调整原图与识别结果宽度" tabindex="0" title="拖拽调整宽度"></div>
+            <div class="card parse-data-card">
+              <div class="parse-result-card-tabs" role="tablist">
+                <button type="button" class="parse-result-card-tab active" data-result-view="recognize" role="tab" aria-selected="true">识别结果</button>
+                <button type="button" class="parse-result-card-tab" data-result-view="bubble" role="tab" aria-selected="false">气泡图结果</button>
+              </div>
+              <div class="parse-result-card-pane" data-result-pane="recognize">
+              <div class="parse-result-toolbar parse-result-toolbar-end">
+                <div class="parse-result-search">
+                  <input type="search" id="parse-tab-search" placeholder="在当前 Tab 中搜索" autocomplete="off" />
+                  <div class="parse-search-nav">
+                    <button type="button" class="btn ghost sm icon-btn" id="parse-search-prev" title="上一个" disabled>↑</button>
+                    <span id="parse-search-count" class="parse-search-count muted sm">0/0</span>
+                    <button type="button" class="btn ghost sm icon-btn" id="parse-search-next" title="下一个" disabled>↓</button>
+                  </div>
+                  <button type="button" class="btn primary sm" id="parse-search-run">搜索</button>
+                </div>
+              </div>
+              <nav class="sub-tabs parse-area-tabs" id="parse-sub-tabs">
+                <button class="sub-tab active" data-parse-tab="title_block">标题栏</button>
+                <button class="sub-tab" data-parse-tab="bom">明细栏</button>
+                <button class="sub-tab" data-parse-tab="revisions">变更栏</button>
+                <button class="sub-tab" data-parse-tab="additional_block">附加栏</button>
+                <button class="sub-tab" data-parse-tab="technical_requirements">技术要求</button>
+                <button class="sub-tab" data-parse-tab="annotations">绘图区</button>
+              </nav>
+              <div id="parse-sub-panels" class="parse-sub-panels"></div>
+              </div>
+              <div class="parse-result-card-pane hidden" data-result-pane="bubble">
+                <div id="parse-bubble-list" class="parse-bubble-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 规则管理 -->
+    <section id="panel-rules" class="panel">
+      <div class="rules-layout" id="rules-layout">
+        <aside class="rule-package-sidebar card compact" id="rule-package-sidebar">
+          <h3 class="rule-package-heading">规则包</h3>
+          <div class="rule-package-create">
+            <input type="text" id="rule-package-name" placeholder="输入规则包名称" />
+            <button type="button" class="btn primary sm" id="btn-create-package">+ 新建规则包</button>
+            <button type="button" class="btn ghost sm" id="btn-import-package" title="从 zip 导入规则包">导入规则包</button>
+            <input type="file" id="rule-package-import-input" class="hidden-input" accept=".zip,application/zip" />
+          </div>
+          <div id="rule-package-list" class="rule-package-list"></div>
+          <div class="rule-package-resizer" id="rule-package-resizer" title="拖拽调整宽度" aria-hidden="true"></div>
+        </aside>
+
+        <div class="rules-main">
+          <!-- 新建/编辑规则改为弹窗，列表区常驻；表单 DOM 仍复用同一套 id -->
+          <div id="rule-form-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rule-form-title">
+          <div class="modal-panel rule-form-modal-panel">
+          <div class="card rule-form-card" id="rule-form-card">
+            <div class="rule-form-modal-head">
+              <h2 id="rule-form-title">新建规则</h2>
+              <button type="button" class="btn ghost sm" id="btn-rule-form-close" title="关闭">✕</button>
+            </div>
+            <input type="hidden" id="rule-edit-id" value="" />
+            <input type="hidden" id="rule-type" value="TEXT_AREA" />
+            <input type="hidden" id="rule-target" value="" />
+            <input type="hidden" id="rule-entry-mode" value="natural_language" />
+
+            <div class="rule-meta-grid">
+              <div class="field col-rule-name">
+                <span class="field-label">规则名称</span>
+                <input type="text" id="rule-name" class="inp-rule-name control" placeholder="请输入规则名称" />
+              </div>
+              <div class="field col-rule-source">
+                <span class="field-label">规则来源</span>
+                <select id="rule-source" class="sel-rule-source control">
+                  <option value="">请选择</option>
+                  <option value="national_standard">国家标准</option>
+                  <option value="industry_standard">行业标准</option>
+                  <option value="enterprise_standard">企业标准</option>
+                  <option value="personal_experience">个人经验</option>
+                  <option value="standard_management">标准管理</option>
+                </select>
+              </div>
+              <div class="field col-rule-formats">
+                <span class="field-label">适用图纸格式</span>
+                <div class="tag-select rule-format-select" id="rule-drawing-formats">
+                  <div class="tag-select-box" id="rule-format-box" tabindex="0" role="combobox" aria-expanded="false">
+                    <div class="tag-select-tags" id="rule-format-tags"></div>
+                    <span class="tag-select-placeholder" id="rule-format-placeholder">点击选择格式</span>
+                    <span class="tag-select-caret" aria-hidden="true">▾</span>
+                  </div>
+                  <div class="tag-select-menu hidden" id="rule-format-menu" role="listbox">
+                    <button type="button" class="tag-select-option" data-value="PDF">PDF</button>
+                    <button type="button" class="tag-select-option" data-value="DWG">DWG</button>
+                    <button type="button" class="tag-select-option" data-value="Prt">Prt</button>
+                  </div>
+                </div>
+              </div>
+              <div class="field col-rule-severity">
+                <span class="field-label">严重度</span>
+                <select id="rule-severity" class="sel-rule-severity control">
+                  <option value="">请选择</option>
+                  <option value="WARNING">警告</option>
+                  <option value="ERROR">错误</option>
+                  <option value="INFO">建议</option>
+                </select>
+              </div>
+              <div class="field col-review-area">
+                <span class="field-label">审查图纸区域</span>
+                <select id="rule-review-area" class="sel-review-area control">
+                  <option value="">请选择</option>
+                  <option value="title_block">标题栏</option>
+                  <option value="bom">明细栏</option>
+                  <option value="revisions">变更栏</option>
+                  <option value="additional_block">附加栏</option>
+                  <option value="technical_requirements">技术要求</option>
+                  <option value="drawing_area">绘图区</option>
+                </select>
+              </div>
+              <div class="field col-target-type hidden" id="rule-target-type-field">
+                <span class="field-label">目标类型 <span class="muted sm nl-only-hint">（自然语言绘图区必填）</span></span>
+                <select id="rule-target-type" class="sel-target-type control"></select>
+              </div>
+              <div class="field col-annotation-subtype hidden" id="rule-annotation-subtype-field">
+                <span class="field-label" id="rule-annotation-subtype-label">子类型 <span class="muted sm">（可选）</span></span>
+                <select id="rule-annotation-subtype" class="sel-annotation-subtype control"></select>
+              </div>
+              <div class="field col-text-grain hidden" id="rule-text-grain-field">
+                <span class="field-label">审核层级</span>
+                <select id="rule-text-audit-grain" class="sel-text-audit-grain control">
+                  <option value="area">area（整区一次；块为空仍送审）</option>
+                  <option value="item">item（按条目轮询；块为空代码跳过）</option>
+                </select>
+                <p class="muted sm" style="margin:0.35rem 0 0">
+                  标题栏 / 明细栏 / 变更栏 / 附加栏可选。area=缺块也送审；item=缺块直接 SKIP。空值不符合格式要求判不通过。
+                </p>
+              </div>
+              <div class="field col-text-property hidden" id="rule-text-property-field">
+                <span class="field-label">审核字段</span>
+                <select id="rule-text-property" class="sel-text-property control sel-property-field">
+                  <option value="__all__">全部属性</option>
+                </select>
+                <p class="muted sm" style="margin:0.35rem 0 0">
+                  标题栏 / 附加栏 + item 时可选。全部属性=轮询所有键值对；选具体字段则只审该 label。
+                </p>
+                <p class="nl-property-field-hint muted sm hidden" id="rule-text-property-load-hint" style="margin:0.35rem 0 0"></p>
+              </div>
+            </div>
+
+            <p class="rule-area-hint hidden" id="rule-area-hint"></p>
+
+            <div id="rule-nl-body" class="rule-nl-body">
+              <div class="field">
+                <span class="field-label">判定逻辑</span>
+                <textarea id="rule-prompt" class="control" rows="4" placeholder="请输入规则的详细要求"></textarea>
+              </div>
+            </div>
+
+            <div class="rule-structured-body hidden" id="rule-structured-body">
+              <div id="rule-drawing-editor-host" class="rule-drawing-editor-host"></div>
+              <div id="rule-conditions-list" class="rule-conditions-list hidden"></div>
+            </div>
+
+            <div class="field rule-suggestion-field">
+              <span class="field-label">修改建议</span>
+              <textarea id="rule-modification-suggestion" class="txt-suggestion control" rows="3" placeholder="审核未通过时在报告中固定显示的修改建议"></textarea>
+            </div>
+            <div id="reference-block" class="few-shot">
+              <h3>说明图像</h3>
+              <div id="existing-reference-block" class="existing-examples hidden"></div>
+              <div class="example-section">
+                <div class="example-section-head">
+                  <span>说明图像</span>
+                  <button type="button" class="btn ghost sm" id="btn-add-reference">+ 添加一行</button>
+                </div>
+                <div id="reference-example-rows" class="example-rows"></div>
+              </div>
+            </div>
+            <div id="few-shot-block" class="few-shot hidden">
+              <h3>正例 / 反例（可选，仅绘图区审核；每行上传一张图及说明）</h3>
+              <div id="existing-examples-block" class="existing-examples hidden"></div>
+              <div class="example-section">
+                <div class="example-section-head">
+                  <span>正例</span>
+                  <button type="button" class="btn ghost sm" id="btn-add-positive">+ 添加一行</button>
+                </div>
+                <div id="positive-example-rows" class="example-rows"></div>
+              </div>
+              <div class="example-section">
+                <div class="example-section-head">
+                  <span>反例</span>
+                  <button type="button" class="btn ghost sm" id="btn-add-negative">+ 添加一行</button>
+                </div>
+                <div id="negative-example-rows" class="example-rows"></div>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn primary" id="btn-save-rule">保存规则</button>
+              <button class="btn ghost" id="btn-cancel-edit">取消</button>
+            </div>
+          </div>
+          </div>
+          </div>
+
+          <div class="card rules-table-card">
+            <div class="rules-sticky-toolbar" id="rules-sticky-toolbar">
+            <div class="rules-table-head">
+              <div class="rules-table-title">
+                <span id="rules-package-title" class="rules-package-title">全部规则</span>
+                <span id="rules-package-count" class="rules-package-count muted sm">0 条</span>
+              </div>
+              <div class="rules-table-actions">
+                <button type="button" class="btn ghost sm hidden" id="btn-rule-add-existing">+ 选择已有规则添加</button>
+                <button type="button" class="btn primary sm" id="btn-rule-new-nl">+ 自然语言规则</button>
+                <button type="button" class="btn primary sm" id="btn-rule-new-structured">+ 结构化规则</button>
+                <button type="button" class="btn ghost sm" id="btn-rule-copy" disabled>复制规则</button>
+                <button type="button" class="btn ghost sm" id="btn-rule-edit" disabled>修改规则</button>
+                <button type="button" class="btn ghost danger sm" id="btn-rule-delete" disabled>删除规则</button>
+                <button type="button" class="btn ghost sm hidden" id="btn-rule-remove" disabled>移除规则</button>
+                <button type="button" class="btn ghost sm" id="btn-rule-move" disabled>存入规则包</button>
+              </div>
+            </div>
+            <div class="rules-table-filter">
+              <div class="rule-filter-group">
+                <span class="rule-filter-group-label">规则类别</span>
+                <select id="rule-list-filter-category" class="rule-filter-select sm">
+                  <option value="all">全部</option>
+                  <option value="natural_language">自然语言</option>
+                  <option value="structured">结构化</option>
+                </select>
+              </div>
+              <div class="rule-filter-group">
+                <span class="rule-filter-group-label">审查图纸区域</span>
+                <select id="rule-list-filter-area" class="rule-filter-select sm">
+                  <option value="all">全部</option>
+                  <option value="title_block">标题栏</option>
+                  <option value="bom">明细栏</option>
+                  <option value="revisions">变更栏</option>
+                  <option value="additional_block">附加栏</option>
+                  <option value="technical_requirements">技术要求</option>
+                  <option value="drawing_area">绘图区</option>
+                </select>
+              </div>
+              <div class="rule-filter-group hidden" id="rule-list-filter-target-wrap">
+                <span class="rule-filter-group-label">目标类型</span>
+                <select id="rule-list-filter-target" class="rule-filter-select sm">
+                  <option value="">全部</option>
+                </select>
+              </div>
+              <div class="rule-filter-group">
+                <span class="rule-filter-group-label">适用图纸格式</span>
+                <select id="rule-list-filter-format" class="rule-filter-select sm">
+                  <option value="all">全部</option>
+                </select>
+              </div>
+              <div class="rule-filter-group">
+                <span class="rule-filter-group-label">启用状态</span>
+                <select id="rule-list-filter-enabled" class="rule-filter-select sm">
+                  <option value="all">全部</option>
+                  <option value="enabled">已启用</option>
+                  <option value="disabled">未启用</option>
+                </select>
+              </div>
+              <div class="rule-filter-group">
+                <span class="rule-filter-group-label">规则来源</span>
+                <select id="rule-list-filter-source" class="rule-filter-select sm">
+                  <option value="all">全部</option>
+                </select>
+              </div>
+              <div class="rule-filter-group">
+                <span class="rule-filter-group-label">排序</span>
+                <select id="rule-list-sort" class="rule-filter-select sm">
+                  <option value="default">默认</option>
+                  <option value="name_asc">规则名称 A→Z</option>
+                  <option value="name_desc">规则名称 Z→A</option>
+                  <option value="source_asc">规则来源</option>
+                  <option value="enabled_desc">启用优先</option>
+                  <option value="enabled_asc">未启用优先</option>
+                </select>
+              </div>
+              <label class="check-label sm"><input type="checkbox" id="rule-list-select-all" /> 全选</label>
+              <button type="button" class="btn ghost sm" id="btn-export-rules">导出 Excel</button>
+            </div>
+            </div>
+            <div class="rules-table-wrap">
+              <table class="rules-table" id="rules-table">
+                <thead>
+                  <tr id="rules-table-head-row"></tr>
+                </thead>
+                <tbody id="rule-list"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="rule-move-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+        <div class="modal-panel rule-move-panel">
+          <h3>存入规则包</h3>
+          <p class="muted sm">将选中规则加入目标规则包（可多选）</p>
+          <div id="rule-move-target-packages" class="rule-package-checklist"></div>
+          <div id="rule-move-hint" class="rule-move-hint hidden" role="status" aria-live="polite"></div>
+          <label class="check-label sm" id="rule-move-keep-wrap">
+            <input type="checkbox" id="rule-move-keep-current" checked /> 保留在当前规则包内
+          </label>
+          <div class="actions compact">
+            <button type="button" class="btn primary sm" id="btn-rule-move-confirm">确认</button>
+            <button type="button" class="btn ghost sm" id="btn-rule-move-cancel">取消</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="rule-packages-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+        <div class="modal-panel rule-packages-panel">
+          <h3 id="rule-packages-modal-title">关联规则包</h3>
+          <p class="muted sm">该规则所属的全部规则包</p>
+          <div id="rule-packages-modal-list" class="rule-packages-modal-list"></div>
+          <div class="actions compact">
+            <button type="button" class="btn primary sm" id="btn-rule-packages-close">关闭</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="rule-edit-save-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+        <div class="modal-panel rule-edit-save-panel">
+          <h3>保存规则</h3>
+          <p id="rule-edit-save-intro" class="muted sm">修改将在该规则所属的全部规则包中生效。</p>
+          <div id="rule-edit-save-packages" class="rule-edit-save-packages"></div>
+          <div class="actions compact">
+            <button type="button" class="btn ghost sm" id="btn-rule-edit-save-cancel">取消</button>
+            <button type="button" class="btn ghost sm" id="btn-rule-edit-save-as-copy">另存为新规则</button>
+            <button type="button" class="btn primary sm" id="btn-rule-edit-save-confirm">确认保存</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="rule-copy-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+        <div class="modal-panel">
+          <h3>复制规则</h3>
+          <p class="muted sm">将选中的规则复制到目标规则包（原规则保留，名称追加「（副本）」）</p>
+          <label class="field">
+            <span>目标规则包</span>
+            <select id="rule-copy-target-package"></select>
+          </label>
+          <div class="actions compact">
+            <button type="button" class="btn primary sm" id="btn-rule-copy-confirm">确认复制</button>
+            <button type="button" class="btn ghost sm" id="btn-rule-copy-cancel">取消</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="rule-add-existing-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rule-add-existing-title">
+        <div class="modal-panel rule-add-existing-panel">
+          <h3 id="rule-add-existing-title">添加已有规则</h3>
+          <p class="muted sm">从来源规则包勾选规则，关联到当前规则包（同一规则，不新建副本）</p>
+          <div class="rule-add-existing-toolbar">
+            <label class="field">
+              <span>来源规则包</span>
+              <select id="rule-add-existing-source-package"></select>
+            </label>
+            <label class="field">
+              <span>搜索</span>
+              <input type="search" id="rule-add-existing-search" placeholder="按名称 / 判定逻辑筛选" />
+            </label>
+          </div>
+          <div id="rule-add-existing-list" class="rule-add-existing-list"></div>
+          <div class="actions compact rule-add-existing-actions">
+            <span id="rule-add-existing-selected-tip" class="muted sm"></span>
+            <button type="button" class="btn ghost sm" id="btn-rule-add-existing-cancel">取消</button>
+            <button type="button" class="btn primary sm" id="btn-rule-add-existing-confirm" disabled>添加到当前包</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 标准管理 -->
+    <section id="panel-standards" class="panel">
+      <div class="standards-layout">
+        <aside class="card standards-sidebar">
+          <h2>标准文档</h2>
+          <label class="field">
+            <span>上传国标/企标 PDF</span>
+            <input type="file" id="std-upload-file" accept=".pdf,application/pdf" />
+          </label>
+          <p class="muted sm std-upload-hint">
+            当前仅支持 <strong>PDF</strong>（矢量文字页效果更好）。Word / 图片请先转 PDF 再上传；
+            扫描件也可试，但依赖 OCR，标题识别与切片质量可能下降。
+          </p>
+          <label class="field">
+            <span>显示名称</span>
+            <input type="text" id="std-upload-name" placeholder="默认取上传文件名" />
+          </label>
+          <button type="button" class="btn primary" id="btn-std-upload">上传并解析</button>
+          <p id="std-upload-status" class="muted sm"></p>
+          <div id="std-list" class="std-list muted sm">加载中…</div>
+        </aside>
+        <div class="standards-main">
+          <div id="std-detail-empty" class="card muted">请从左侧选择标准，或上传新的 PDF</div>
+          <div id="std-detail" class="hidden">
+            <div class="card">
+              <div class="std-detail-head">
+                <h2 id="std-detail-title">—</h2>
+                <span id="std-detail-status" class="badge">—</span>
+              </div>
+              <p id="std-detail-meta" class="muted sm"></p>
+              <div id="std-progress" class="std-progress hidden" aria-live="polite">
+                <ol class="std-progress-steps">
+                  <li data-std-step="slice"><span class="std-progress-dot"></span><span class="std-progress-label">章节切片</span></li>
+                  <li data-std-step="extract"><span class="std-progress-dot"></span><span class="std-progress-label">条文抽取</span></li>
+                  <li data-std-step="map"><span class="std-progress-dot"></span><span class="std-progress-label">草稿生成</span></li>
+                  <li data-std-step="ready"><span class="std-progress-dot"></span><span class="std-progress-label">待确认</span></li>
+                </ol>
+                <p id="std-progress-msg" class="std-progress-msg muted sm"></p>
+                <div id="std-progress-bar-wrap" class="std-progress-bar-wrap hidden">
+                  <div id="std-progress-bar" class="std-progress-bar"></div>
+                </div>
+              </div>
+              <p id="std-detail-error" class="fail-text hidden"></p>
+              <div id="std-resume-bar" class="std-resume-bar hidden">
+                <span class="muted sm">断点续跑（无需重新上传）：</span>
+                <button type="button" class="btn ghost sm" id="btn-std-resume-extract" hidden>从抽取重试</button>
+                <button type="button" class="btn ghost sm" id="btn-std-resume-slice" hidden>从切片重试</button>
+              </div>
+            </div>
+            <div class="std-sub-tabs" id="std-sub-tabs">
+              <button type="button" class="sub-tab active" data-std-tab="drafts">草稿规则</button>
+              <button type="button" class="sub-tab" data-std-tab="archived">暂不可执行</button>
+              <button type="button" class="sub-tab" data-std-tab="slices">切片浏览</button>
+            </div>
+            <div id="std-tab-drafts" class="std-tab-panel card">
+              <div class="list-toolbar std-publish-toolbar">
+                <label class="check-label sm"><input type="checkbox" id="std-draft-select-all" /> 全选</label>
+                <button type="button" class="btn primary sm" id="btn-std-publish" disabled title="批量仅支持发布为自然语言规则；转结构化请用单条「入库」">批量发布（自然语言）</button>
+              </div>
+              <div id="std-draft-list" class="std-draft-list"></div>
+            </div>
+            <div id="std-tab-archived" class="std-tab-panel card hidden">
+              <div class="std-archived-sub-tabs" id="std-archived-sub-tabs">
+                <button type="button" class="sub-tab active" data-std-archived-tab="geometry">图元特征</button>
+                <button type="button" class="sub-tab" data-std-archived-tab="unknown">未入库标注</button>
+                <button type="button" class="sub-tab" data-std-archived-tab="other">其它不可执行</button>
+              </div>
+              <div id="std-archived-panel-geometry" class="std-archived-sub-panel">
+                <p class="muted sm">基于图元/几何特征的条文，当前审核能力不支持，仅存档备查。</p>
+                <div id="std-archived-geometry-list" class="std-archived-list"></div>
+              </div>
+              <div id="std-archived-panel-unknown" class="std-archived-sub-panel hidden">
+                <p class="muted sm">涉及尚未内置的标注类别，仅存档；属性池扩展后可重新映射。</p>
+                <div id="std-archived-unknown-list" class="std-archived-list"></div>
+              </div>
+              <div id="std-archived-panel-other" class="std-archived-sub-panel hidden">
+                <p class="muted sm">文档说明性条文等其它暂不可自动审核的条目。</p>
+                <div id="std-archived-other-list" class="std-archived-list"></div>
+              </div>
+            </div>
+            <div id="std-tab-slices" class="std-tab-panel card hidden">
+              <div class="std-slice-layout">
+                <div class="std-slice-tree-col">
+                  <div class="std-slice-toolbar">
+                    <button type="button" class="btn ghost sm" id="btn-std-slice-expand-all">全部展开</button>
+                    <button type="button" class="btn ghost sm" id="btn-std-slice-collapse-all">全部收起</button>
+                  </div>
+                  <div id="std-slice-tree" class="std-slice-tree"></div>
+                </div>
+                <div class="std-slice-source-col">
+                  <div id="std-source-empty" class="std-source-empty muted">点击左侧切片条目，对照查看其在原文中的位置</div>
+                  <div id="std-source-detail" class="std-source-detail hidden">
+                    <h4 id="std-source-title">—</h4>
+                    <p id="std-source-meta" class="muted sm"></p>
+                    <div class="std-source-page-only">
+                      <div class="std-source-page-head">
+                        <h5>原文定位 <span id="std-source-page-label" class="muted sm"></span></h5>
+                        <div class="std-source-page-nav">
+                          <a id="std-source-pdf-link" class="btn ghost sm" href="#" target="_blank" rel="noopener">打开 PDF</a>
+                        </div>
+                      </div>
+                      <div id="std-source-pages" class="std-source-pages"></div>
+                      <iframe id="std-source-pdf-frame" class="std-source-pdf-frame hidden" title="原文 PDF"></iframe>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 审核报告 -->
+    <section id="panel-report" class="panel">
+      <div class="tab-with-sidebar">
+        <aside class="task-sidebar card">
+          <h3>任务列表</h3>
+          <div id="report-job-picker" class="task-picker-list muted">加载中…</div>
+        </aside>
+        <div class="tab-main-content">
+          <div class="report-layout" id="report-layout">
+            <div class="report-col-scroll" id="report-col-scroll">
+              <div class="card report-side">
+                <div class="report-side-head">
+                  <h2>报告详情</h2>
+                  <div class="report-side-actions">
+                    <button type="button" class="btn ghost sm" id="btn-export-report" disabled>导出 Excel</button>
+                    <button type="button" class="btn ghost sm hidden" id="btn-open-rerun" disabled>重新审核</button>
+                  </div>
+                </div>
+                <div id="report-summary" class="report-summary muted">从左侧选择任务查看报告</div>
+                <div id="report-friendly-reminder" class="report-friendly-reminder hidden" aria-live="polite"></div>
+                <div id="report-results"></div>
+              </div>
+            </div>
+            <div class="report-split-handle" id="report-split-handle" role="separator" aria-orientation="vertical" aria-label="拖拽调整报告与预览区域宽度" tabindex="0"></div>
+            <div class="report-preview-pane" id="preview-col-scroll">
+              <div class="card preview-side">
+                <div class="viewer-toolbar">
+                  <span>图纸预览</span>
+                  <label class="zoom-focus-control" id="report-ann-focus-zoom-wrap" title="当前图纸缩放倍数">
+                    <span class="muted sm">定位放大</span>
+                    <input type="range" id="report-ann-focus-zoom" min="0.08" max="8" step="0.01" value="0.5" />
+                    <span id="report-ann-focus-zoom-val" class="muted sm">0.5×</span>
+                  </label>
+                  <button class="btn ghost sm" id="btn-preview-zoom-reset">重置视图</button>
+                </div>
+                <div id="preview-panzoom-viewport" class="panzoom-viewport preview-panzoom">
+                  <div id="preview-panzoom-inner" class="panzoom-inner">
+                    <img id="preview-image" alt="图纸预览" draggable="false" />
+                    <canvas id="preview-pdf-canvas" class="drawing-pdf-base hidden" aria-hidden="true"></canvas>
+                    <div id="preview-tile-layer" class="drawing-tile-layer hidden" aria-hidden="true"></div>
+                    <canvas id="bbox-canvas"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 配置管理 -->
+    <section id="panel-config" class="panel">
+      <div class="config-page">
+        <div class="card config-upload-card">
+          <div class="config-section-head">
+            <div>
+              <h2>上传图纸模板</h2>
+              <p class="muted sm">上传 PDF / 图片图纸模板，系统将自动识别标题栏、明细表、变更栏、附加栏的字段名并合并到全局配置（支持 PDF、PNG、JPG、JPEG；PDF 默认解析第 1 页）。</p>
+            </div>
+          </div>
+          <div class="config-dropzone" id="config-dropzone">
+            <input type="file" id="config-upload-input" class="hidden-input" multiple accept=".pdf,application/pdf,.png,.jpg,.jpeg,image/png,image/jpeg" />
+            <div class="config-dropzone-inner">
+              <div class="config-dropzone-icon" aria-hidden="true">📄</div>
+              <p class="config-dropzone-title">拖拽 PDF / 图片到此处，或点击选择文件</p>
+              <p class="config-dropzone-hint muted sm">支持多文件；再次上传将与已有字段取并集</p>
+              <button type="button" class="btn primary sm" id="btn-config-pick-files">选择文件并上传</button>
+            </div>
+          </div>
+          <div id="config-upload-status" class="config-upload-status muted sm hidden"></div>
+          <div id="config-progress" class="config-progress hidden">
+            <div class="config-progress-head">
+              <span id="config-progress-label" class="config-progress-label">准备解析…</span>
+              <span id="config-progress-count" class="muted sm">0/0</span>
+            </div>
+            <div class="config-progress-bar"><div id="config-progress-fill" class="config-progress-fill"></div></div>
+            <ul id="config-progress-steps" class="config-progress-steps"></ul>
+          </div>
+          <div id="config-template-list-wrap" class="config-template-list-wrap hidden">
+            <h3 class="config-subtitle">已上传模板</h3>
+            <ul id="config-template-list" class="config-template-list"></ul>
+          </div>
+        </div>
+
+        <div class="config-field-grid">
+          <div class="card config-field-card" data-config-area="title_block">
+            <div class="config-field-head">
+              <h3>标题栏字段映射</h3>
+              <div class="config-field-actions">
+                <button type="button" class="btn ghost sm" data-config-add="title_block">添加字段</button>
+                <button type="button" class="btn ghost danger sm" data-config-clear="title_block">全部删除</button>
+              </div>
+            </div>
+            <div class="config-field-tags" id="config-fields-title_block"></div>
+          </div>
+          <div class="card config-field-card" data-config-area="bom">
+            <div class="config-field-head">
+              <h3>明细表字段映射</h3>
+              <div class="config-field-actions">
+                <button type="button" class="btn ghost sm" data-config-add="bom">添加字段</button>
+                <button type="button" class="btn ghost danger sm" data-config-clear="bom">全部删除</button>
+              </div>
+            </div>
+            <div class="config-field-tags" id="config-fields-bom"></div>
+          </div>
+          <div class="card config-field-card" data-config-area="revisions">
+            <div class="config-field-head">
+              <h3>变更栏字段映射</h3>
+              <div class="config-field-actions">
+                <button type="button" class="btn ghost sm" data-config-add="revisions">添加字段</button>
+                <button type="button" class="btn ghost danger sm" data-config-clear="revisions">全部删除</button>
+              </div>
+            </div>
+            <div class="config-field-tags" id="config-fields-revisions"></div>
+          </div>
+          <div class="card config-field-card" data-config-area="additional_block">
+            <div class="config-field-head">
+              <h3>附加栏字段映射</h3>
+              <div class="config-field-actions">
+                <button type="button" class="btn ghost sm" data-config-add="additional_block">添加字段</button>
+                <button type="button" class="btn ghost danger sm" data-config-clear="additional_block">全部删除</button>
+              </div>
+            </div>
+            <div class="config-field-tags" id="config-fields-additional_block"></div>
+          </div>
+        </div>
+
+        <div class="config-style-grid">
+          <div class="card config-style-card">
+            <div class="config-field-head">
+              <div>
+                <h3>字体库</h3>
+                <p class="muted sm">规则编辑器「格式检查 → 字体」下拉选项；审核时直接比对字体名称</p>
+              </div>
+              <button type="button" class="btn ghost sm" id="btn-config-add-font">添加字体</button>
+            </div>
+            <ul id="config-font-list" class="config-style-list"></ul>
+          </div>
+          <div class="card config-style-card">
+            <div class="config-field-head">
+              <div>
+                <h3>颜色库</h3>
+                <p class="muted sm">规则编辑器「格式检查 → 颜色」下拉选项；以 Hex/RGB 色值录入与比对</p>
+              </div>
+              <button type="button" class="btn ghost sm" id="btn-config-add-color">添加颜色</button>
+            </div>
+            <ul id="config-color-list" class="config-style-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/rule-editor-core.js?v=20260924p"></script>
+  <script src="/static/text_rule_editor.js?v=20260924p"></script>
+  <script src="/static/fit_tolerance_rule_editor.js?v=20260805c"></script>
+  <script src="/static/nl_rule_entry.js?v=20260908z"></script>
+  <script src="/static/assets/pdfjs/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "/static/assets/pdfjs/pdf.worker.min.js";
+    }
+  </script>
+  <script src="/static/pdf-viewer.js?v=20261022r"></script>
+  <script src="/static/dimension_display.js?v=20260928b"></script>
+  <script src="/static/app.js?v=20261103a"></script>
+
+  <!-- 自然语言规则：预检 + 解析分步弹窗（与规则编辑器一致） -->
+  <div id="nl-parse-pipeline-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-panel nl-parse-pipeline-panel" role="dialog" aria-labelledby="nl-parse-pipeline-title">
+      <div class="modal-header">
+        <h3 id="nl-parse-pipeline-title" class="modal-title">规则预检与解析</h3>
+        <button type="button" class="modal-close btn-nl-parse-pipeline-close" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body nl-parse-pipeline-body">
+        <div class="nl-parse-pipeline-steps">
+          <span class="nl-parse-pipeline-step" data-pipeline-step="preflight">① 规则预检</span>
+          <span class="nl-parse-pipeline-arrow">→</span>
+          <span class="nl-parse-pipeline-step" data-pipeline-step="parse">② 规则解析</span>
+        </div>
+        <p class="nl-parse-pipeline-banner muted sm"></p>
+        <section class="nl-parse-pipeline-section" data-pipeline-panel="preflight">
+          <h4>① 规则预检</h4>
+          <div class="nl-parse-pipeline-status" data-role="preflight-status">等待开始…</div>
+          <div class="nl-parse-pipeline-detail" data-role="preflight-detail"></div>
+        </section>
+        <section class="nl-parse-pipeline-section" data-pipeline-panel="parse">
+          <h4>② 规则解析</h4>
+          <div class="nl-parse-pipeline-status" data-role="parse-status">等待预检通过…</div>
+          <div class="nl-parse-pipeline-detail" data-role="parse-detail"></div>
+        </section>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary btn-nl-parse-pipeline-close">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自然语言规则：智能理解（与规则编辑器一致） -->
+  <div id="nl-smart-validation-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-panel nl-validation-panel" role="dialog" aria-labelledby="nl-validation-title">
+      <div class="modal-header">
+        <h3 id="nl-validation-title" class="modal-title">智能理解自然语言规则</h3>
+        <button type="button" class="modal-close btn-nl-validation-close" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body nl-validation-body">
+        <div class="nl-validation-alert hidden" role="status"></div>
+        <p class="nl-validation-summary muted sm"></p>
+        <section class="nl-validation-section">
+          <h4>模型思考过程</h4>
+          <div class="nl-validation-thinking"></div>
+        </section>
+        <div class="nl-validation-columns">
+          <section class="nl-validation-section">
+            <h4>通过样例</h4>
+            <ul class="nl-validation-pass-list nl-validation-list"></ul>
+          </section>
+          <section class="nl-validation-section">
+            <h4>不通过样例</h4>
+            <ul class="nl-validation-fail-list nl-validation-list"></ul>
+          </section>
+          <section class="nl-validation-section">
+            <h4>跳过 / 不适用样例</h4>
+            <ul class="nl-validation-skip-list nl-validation-list"></ul>
+          </section>
+        </div>
+        <p class="muted sm nl-validation-footnote">由大模型根据规则语义生成边界样例，用于确认理解是否正确。本步骤不负责拦截重复、冲突或无效规则。</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-nl-validation-close">关闭</button>
+        <button type="button" class="btn btn-primary btn-nl-validation-confirm hidden">确认理解，可保存自然语言规则</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-prompt-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="app-prompt-title">
+    <div class="modal-panel app-prompt-panel">
+      <h3 id="app-prompt-title">请输入</h3>
+      <label class="field">
+        <span id="app-prompt-label" class="muted sm">字段名</span>
+        <input type="text" id="app-prompt-input" autocomplete="off" />
+      </label>
+      <div class="actions compact app-confirm-actions">
+        <button type="button" class="btn ghost sm" id="app-prompt-cancel">取消</button>
+        <button type="button" class="btn primary sm" id="app-prompt-ok">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-color-picker-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="app-color-picker-title">
+    <div class="modal-panel app-color-picker-panel">
+      <h3 id="app-color-picker-title">选择颜色</h3>
+      <div class="app-color-picker-body">
+        <div class="app-color-picker-preview-wrap">
+          <span id="app-color-preview" class="app-color-preview" aria-hidden="true"></span>
+          <input type="color" id="app-color-native" class="app-color-native" value="#000000" />
+        </div>
+        <label class="field">
+          <span class="muted sm">Hex</span>
+          <input type="text" id="app-color-hex" autocomplete="off" placeholder="#RRGGBB" />
+        </label>
+        <div class="app-color-rgb-grid">
+          <label class="field"><span class="muted sm">R</span><input type="number" id="app-color-r" min="0" max="255" /></label>
+          <label class="field"><span class="muted sm">G</span><input type="number" id="app-color-g" min="0" max="255" /></label>
+          <label class="field"><span class="muted sm">B</span><input type="number" id="app-color-b" min="0" max="255" /></label>
+        </div>
+        <p class="muted sm app-color-picker-hint">支持调色盘、Hex 或 RGB；PRT/DWG 提取结果将统一换算后比对。</p>
+      </div>
+      <div class="actions compact app-confirm-actions">
+        <button type="button" class="btn ghost sm" id="app-color-picker-cancel">取消</button>
+        <button type="button" class="btn primary sm" id="app-color-picker-ok">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="report-rerun-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="report-rerun-title">
+    <div class="modal-panel report-rerun-modal-panel">
+      <div class="report-rerun-modal-head">
+        <h3 id="report-rerun-title">重新审核</h3>
+        <button type="button" class="btn ghost sm" id="btn-rerun-modal-close" title="关闭">✕</button>
+      </div>
+      <p class="muted sm">复用已有解析结果重新执行审核，不会重新解析图纸。未勾选的规则将从报告中删除。</p>
+      <div id="report-rerun-block" class="report-rerun">
+        <div class="rerun-filter-grid">
+          <div class="field sm">
+            <span>规则包</span>
+            <div class="tag-select" id="rerun-rule-packages">
+              <div class="tag-select-box" id="rerun-package-box" tabindex="0" role="combobox" aria-expanded="false">
+                <div class="tag-select-tags" id="rerun-package-tags"></div>
+                <span class="tag-select-placeholder" id="rerun-package-placeholder">点击选择规则包</span>
+                <span class="tag-select-caret" aria-hidden="true">▾</span>
+              </div>
+              <div class="tag-select-menu hidden" id="rerun-package-menu" role="listbox"></div>
+            </div>
+          </div>
+          <label class="field sm">
+            <span>审核区域</span>
+            <select id="rerun-filter-area" class="rule-filter-select sm">
+              <option value="all">全部</option>
+              <option value="title_block">标题栏</option>
+              <option value="bom">明细栏</option>
+              <option value="revisions">变更栏</option>
+              <option value="technical_requirements">技术要求</option>
+              <option value="drawing_area">绘图区</option>
+            </select>
+          </label>
+          <label class="field sm" id="rerun-filter-target-wrap">
+            <span>目标类别</span>
+            <select id="rerun-filter-target" class="rule-filter-select sm">
+              <option value="">全部</option>
+            </select>
+          </label>
+        </div>
+        <div class="rerun-rule-toolbar">
+          <label class="check-label sm"><input type="checkbox" id="rerun-rule-select-all" /> 全选当前列表</label>
+        </div>
+        <div id="rerun-rule-checkboxes" class="rule-checkbox-list compact"></div>
+        <p id="rerun-rule-hint" class="muted sm">将审核 0 条规则</p>
+        <div class="actions compact">
+          <button type="button" class="btn ghost sm" id="btn-rerun-modal-cancel">取消</button>
+          <button type="button" class="btn primary sm" id="btn-rerun-audit">重新执行审核</button>
+          <span id="rerun-status" class="status-text muted"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="app-confirm-title">
+    <div class="modal-panel app-confirm-panel">
+      <h3 id="app-confirm-title">请确认</h3>
+      <p id="app-confirm-message" class="app-confirm-message muted sm"></p>
+      <div id="app-confirm-extra" class="app-confirm-extra hidden"></div>
+      <div class="actions compact app-confirm-actions">
+        <button type="button" class="btn ghost sm" id="app-confirm-cancel">取消</button>
+        <button type="button" class="btn primary sm" id="app-confirm-ok">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="std-ingest-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" data-std-ingest-close></div>
+    <div class="modal-panel nl-parse-pipeline-panel std-ingest-panel" role="dialog" aria-labelledby="std-ingest-title">
+      <div class="modal-header">
+        <h3 id="std-ingest-title" class="modal-title">草稿入库</h3>
+        <button type="button" class="modal-close" data-std-ingest-close aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body nl-parse-pipeline-body">
+        <p id="std-ingest-meta" class="muted sm"></p>
+        <label class="field">
+          <span class="field-label">判定逻辑（自然语言）</span>
+          <textarea id="std-ingest-prompt" class="control" rows="4" readonly></textarea>
+        </label>
+        <p class="muted sm">与规则中心「自然语言录入」相同：请先点击预检与解析，再选择入库方式。批量发布仅支持自然语言。</p>
+        <div class="std-ingest-parse-actions">
+          <button type="button" class="btn primary sm" id="std-ingest-run-parse">规则预检与解析</button>
+        </div>
+        <div class="nl-parse-pipeline-steps" style="margin-top:0.75rem">
+          <span class="nl-parse-pipeline-step" data-std-ingest-step="preflight">① 规则预检</span>
+          <span class="nl-parse-pipeline-arrow">→</span>
+          <span class="nl-parse-pipeline-step" data-std-ingest-step="parse">② 规则解析</span>
+        </div>
+        <p id="std-ingest-banner" class="nl-parse-pipeline-banner muted sm">尚未分析。请点击「规则预检与解析」。</p>
+        <section class="nl-parse-pipeline-section">
+          <h4>① 规则预检</h4>
+          <div id="std-ingest-pf-status" class="nl-parse-pipeline-status is-muted">等待开始…</div>
+          <div id="std-ingest-pf-detail" class="nl-parse-pipeline-detail"></div>
+        </section>
+        <section class="nl-parse-pipeline-section">
+          <h4>② 规则解析</h4>
+          <div id="std-ingest-parse-status" class="nl-parse-pipeline-status is-muted">等待预检通过…</div>
+          <div id="std-ingest-parse-detail" class="nl-parse-pipeline-detail"></div>
+        </section>
+      </div>
+      <div class="modal-footer std-ingest-footer">
+        <button type="button" class="btn ghost sm" data-std-ingest-close>取消</button>
+        <button type="button" class="btn sm" id="std-ingest-as-nl" disabled>以自然语言入库</button>
+        <button type="button" class="btn primary sm" id="std-ingest-as-structured" disabled title="仅当解析为完整结构化时可点">以结构化入库</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="std-publish-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="std-publish-title">
+    <div class="modal-panel std-publish-panel">
+      <h3 id="std-publish-title">发布规则</h3>
+      <p id="std-publish-hint" class="muted sm"></p>
+      <label class="field std-publish-pkg-field">
+        <span class="field-label">发布到规则包</span>
+        <select id="std-publish-package" class="control"></select>
+      </label>
+      <p class="muted sm">发布后规则来源固定为「标准管理」。批量发布仅写入自然语言规则；转结构化请用单条「入库」。</p>
+      <div class="actions compact app-confirm-actions">
+        <button type="button" class="btn ghost sm" id="std-publish-cancel">取消</button>
+        <button type="button" class="btn primary sm" id="std-publish-ok">确认发布</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="nl-overlap-busy-modal" class="modal-overlay hidden" role="status" aria-live="polite" aria-busy="true">
+    <div class="modal-panel nl-overlap-busy-panel">
+      <div class="nl-overlap-busy-spinner" aria-hidden="true"></div>
+      <h3 id="nl-overlap-busy-title">正在进行冲突/重复检测</h3>
+      <p class="muted sm nl-overlap-busy-hint">正在比对本规则包内的自然语言与结构化规则，请稍候…</p>
+    </div>
+  </div>
+
+  <div id="nl-overlap-confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="nl-overlap-confirm-title">
+    <div class="modal-panel nl-overlap-confirm-panel">
+      <h3 id="nl-overlap-confirm-title">重复/冲突检测</h3>
+      <p id="nl-overlap-confirm-intro" class="nl-overlap-confirm-intro sm"></p>
+      <div id="nl-overlap-confirm-body" class="nl-overlap-confirm-body"></div>
+      <p id="nl-overlap-confirm-footnote" class="nl-overlap-confirm-footnote muted sm"></p>
+      <p id="nl-overlap-confirm-action" class="nl-overlap-confirm-action sm"></p>
+      <div class="actions compact app-confirm-actions">
+        <button type="button" class="btn ghost sm" id="nl-overlap-confirm-cancel">取消</button>
+        <button type="button" class="btn primary sm" id="nl-overlap-confirm-ok">仍要保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="image-lightbox" class="image-lightbox hidden" role="dialog" aria-modal="true" aria-label="图像预览">
+    <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+    <div class="lightbox-panel">
+      <button type="button" class="lightbox-close" id="lightbox-close" aria-label="关闭">×</button>
+      <div class="lightbox-stage">
+        <div class="lightbox-img-wrap">
+          <img id="lightbox-img" alt="大图预览" />
+        </div>
+      </div>
+      <div class="lightbox-footer">
+        <div class="lightbox-toolbar" role="toolbar" aria-label="图像操作">
+          <button type="button" class="lightbox-tool-btn" id="lightbox-rotate-left" title="逆时针旋转 90°" aria-label="逆时针旋转 90°">↺</button>
+          <button type="button" class="lightbox-tool-btn" id="lightbox-rotate-right" title="顺时针旋转 90°" aria-label="顺时针旋转 90°">↻</button>
+        </div>
+        <p id="lightbox-caption" class="lightbox-caption"></p>
+        <p id="lightbox-persist-hint" class="lightbox-persist-hint hidden">关闭预览后，旋转将应用到规则中的图片</p>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+</body>
+</html>

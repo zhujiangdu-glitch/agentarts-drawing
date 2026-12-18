@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://drawing-intelligence.local/schemas/unified-drawing.json",
+  "title": "UnifiedDrawingModel",
+  "type": "object",
+  "required": ["drawing_id", "image_path", "text_areas", "annotations"],
+  "properties": {
+    "drawing_id": { "type": "string" },
+    "image_path": { "type": "string" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "parse_artifacts": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "text_areas": {
+      "type": "object",
+      "properties": {
+        "title_block": { "type": "array", "items": { "$ref": "#/$defs/textRow" } },
+        "bom": { "type": "array", "items": { "$ref": "#/$defs/textRow" } },
+        "revisions": { "type": "array", "items": { "$ref": "#/$defs/textRow" } },
+        "technical_requirements": {
+          "oneOf": [
+            { "type": "array" },
+            { "type": "string" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "annotations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/annotation" }
+    }
+  },
+  "$defs": {
+    "textRow": {
+      "type": "object",
+      "properties": {
+        "label": { "type": ["string", "null"] },
+        "value": { "type": ["string", "null"] },
+        "ocr_line_indices": { "type": "array", "items": { "type": "integer" } },
+        "box_page_norm": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      }
+    },
+    "annotation": {
+      "type": "object",
+      "required": ["annotation_id", "class_name", "bbox"],
+      "properties": {
+        "annotation_id": { "type": "string" },
+        "class_name": { "type": "string" },
+        "bbox": { "type": "array", "items": { "type": "number" } },
+        "crop_path": { "type": "string" },
+        "content": { "type": "string" },
+        "vlm_json": { "type": ["object", "null"] },
+        "confidence": { "type": "number" }
+      }
+    }
+  }
+}

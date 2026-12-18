@@ -1,0 +1,37 @@
+{
+  "rule_id": "c15457872143",
+  "name": "正方形标注中边长大小的判定",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "square",
+  "audit_prompt": "正方形符号后的数值小于13",
+  "enabled": true,
+  "severity": "ERROR",
+  "batch_size": 1,
+  "version": 1,
+  "created_at": "2026-07-13T06:53:35+00:00",
+  "package_id": "67ca9a8d4b90",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "audit_conditions": [],
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/c15457872143/positive/img_v3_0213j_470c8763-f385-4216-b0fa-62aed627fa3g.jpg",
+        "description": "正方形符号后的数值为12小于13，这是正方形符号后的数值小于13的正例示例"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/c15457872143/negative/img_v3_0213j_30f9927d-c0da-41e6-b8e2-f4d303a3d7fg.jpg",
+        "description": "正方形符号后的数值为14大于13，这是正方形符号后的数值小于13的反例示例"
+      }
+    ]
+  },
+  "package_ids": [
+    "67ca9a8d4b90"
+  ]
+}

@@ -1,0 +1,10 @@
+# 模型 DEK License Server 客户端配置
+# Docker 部署时以环境变量 MODEL_LICENSE_SERVER 为准（见 deploy/.env）
+# 本机直跑默认：http://127.0.0.1:8010
+
+model_license:
+  server: "http://127.0.0.1:8010"
+  username: "demo-customer"
+  password: "demo-customer-pass"
+  # 相对 pipeline_all/
+  public_key: "keys/signing_public.pem"

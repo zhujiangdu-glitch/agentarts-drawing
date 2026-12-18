@@ -1,0 +1,3 @@
+# 入口：指向 pipeline_all/config/ 统一配置（Token 等在 shared.yaml 维护）
+# 也可：REVIEW_CONFIG=/abs/path/to/review-gateway.yaml
+_include: ../../config/review-gateway.yaml

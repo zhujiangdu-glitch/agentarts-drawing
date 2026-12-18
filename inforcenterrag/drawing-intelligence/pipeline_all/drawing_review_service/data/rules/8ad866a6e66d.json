@@ -1,0 +1,29 @@
+{
+  "rule_id": "8ad866a6e66d",
+  "name": "每页有标题栏判定",
+  "rule_category": "natural_language",
+  "review_area": "title_block",
+  "text_audit_grain": "area",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-07-16T02:01:26+00:00",
+  "package_id": "1b481c3ff220",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "updated_at": "2026-08-10T03:23:06+00:00",
+  "rule_type": "TEXT_AREA",
+  "target_area_or_class": "title_block",
+  "audit_prompt": "要求图纸中存在标题栏，即不要求各种值一定存在，但要求存在相关标题栏结构（名称，图幅，图号，重量等），若没有标题栏结构则判错",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [],
+    "negative": []
+  },
+  "package_ids": [
+    "1b481c3ff220"
+  ]
+}

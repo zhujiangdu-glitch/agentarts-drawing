@@ -1,0 +1,18 @@
+{
+  "id": "fs_tag_06",
+  "tags": [
+    "title_block",
+    "revisions"
+  ],
+  "tags_zh": [
+    "标题栏",
+    "变更栏"
+  ],
+  "note": "标题+有实质数据行的变更栏粘连（对比仅表头）",
+  "crop_files": [
+    "image.png"
+  ],
+  "status": "ready",
+  "exclude_from_eval": true,
+  "in_shot_set": true
+}

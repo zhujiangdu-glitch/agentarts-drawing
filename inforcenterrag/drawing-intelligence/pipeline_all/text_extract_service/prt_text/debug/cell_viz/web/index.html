@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRT 单元格可视化</title>
+  <link rel="stylesheet" href="/static/style.css?v=6" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>PRT 单元格可视化</h1>
+      <p>叠加上游 pages JSON 的 table/cell / Layout 框；展示打标/mask 子节点 · 默认端口 8093</p>
+    </div>
+    <div class="job-status" id="job-status">等待上传</div>
+  </header>
+
+  <section class="upload-section" id="upload-section">
+    <div class="upload-zone" id="upload-zone">
+      <div class="upload-icon">📐</div>
+      <p class="upload-title">拖拽 PDF 与 PRT pages.json 到此处</p>
+      <p class="upload-hint">可多选；同名主干 PDF+JSON 自动配对批量渲染，不跑 Layout/VLM</p>
+      <input type="file" id="file-input" multiple accept=".pdf,.json" hidden />
+      <div class="picked-files" id="picked-files"></div>
+      <button class="btn primary" id="upload-btn" disabled>开始可视化</button>
+    </div>
+    <aside class="side-panels">
+      <div class="job-list-panel">
+        <div class="panel-head">
+          <h2>本地可视化</h2>
+          <button class="btn ghost sm" id="refresh-jobs">刷新</button>
+        </div>
+        <ul class="job-list" id="job-list"></ul>
+      </div>
+      <div class="gateway-panel">
+        <div class="panel-head">
+          <h2>8080 PRT 任务</h2>
+          <button class="btn ghost sm" id="refresh-gateway">刷新</button>
+        </div>
+        <p class="gateway-hint" id="gateway-hint">读取 8080 审图历史，仅显示 PRT</p>
+        <ul class="job-list gateway-list" id="gateway-list"></ul>
+      </div>
+    </aside>
+  </section>
+
+  <main class="workspace hidden" id="workspace">
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-view="overlay_cells">单元格框</button>
+      <button class="tab" data-view="overlay_cells_layout" data-needs-layout="1">Cell + Layout</button>
+      <button class="tab" data-view="overlay_layout" data-needs-layout="1">Layout 区域</button>
+      <button class="tab" data-view="overlay_tables">表格外框</button>
+    </nav>
+    <p class="layout-legend hidden" id="layout-legend">
+      <span class="legend-item"><i class="swatch layout-table"></i>Layout table</span>
+      <span class="legend-item"><i class="swatch layout-note"></i>Layout note</span>
+      <span class="legend-item"><i class="swatch cell-upstream"></i>CAD cell</span>
+    </p>
+
+    <div class="batch-bar hidden" id="batch-bar">
+      <button type="button" class="btn ghost sm" id="batch-prev">上一张</button>
+      <label class="batch-file-label">
+        文件
+        <select id="batch-select" class="batch-select"></select>
+      </label>
+      <span class="batch-counter" id="batch-counter">当前 0 / 共 0</span>
+      <button type="button" class="btn ghost sm" id="batch-next">下一张</button>
+      <span class="batch-progress" id="batch-progress"></span>
+      <span class="batch-actions">
+        <button type="button" class="btn ghost sm" id="rerun-current-btn">重跑本张</button>
+      </span>
+    </div>
+
+    <div class="page-picker hidden" id="page-picker"></div>
+
+    <div class="split">
+      <section class="viewer">
+        <div class="viewer-toolbar">
+          <span id="viewer-title">预览</span>
+          <div class="viewer-controls">
+            <button class="btn ghost sm" id="zoom-out">−</button>
+            <span class="zoom-label" id="zoom-level">100%</span>
+            <button class="btn ghost sm" id="zoom-in">+</button>
+            <button class="btn ghost sm" id="fit-btn">适应窗口</button>
+            <button class="btn ghost sm" id="reset-btn">重置</button>
+            <label class="focus-zoom-label" title="点击右侧条目时，左侧联动放大到视口的比例">
+              联动放大
+              <input type="range" id="focus-fill" min="0.25" max="0.9" step="0.05" value="0.55" />
+              <strong id="focus-fill-val">55%</strong>
+            </label>
+          </div>
+        </div>
+        <div class="viewer-canvas" id="viewer-canvas">
+          <div class="placeholder" id="viewer-placeholder">处理完成后在此显示</div>
+          <div class="panzoom-viewport hidden" id="panzoom-viewport">
+            <div class="panzoom-content" id="panzoom-content"></div>
+          </div>
+        </div>
+      </section>
+      <aside class="detail-panel" id="detail-panel">
+        <div class="panel-head">
+          <h2 id="side-title">单元格列表</h2>
+          <button class="btn ghost sm" id="back-upload">返回上传</button>
+        </div>
+        <div class="meta-line" id="meta-line"></div>
+        <ul class="overlay-list" id="overlay-list"></ul>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/static/app.js?v=7"></script>
+</body>
+</html>

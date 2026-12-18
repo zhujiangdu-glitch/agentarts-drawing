@@ -1,0 +1,4 @@
+# 此目录只有离线 vis 脚本（text_coord/layout_dec 是本目录的符号链接）。
+# 请不要在这里装 torch / ultralytics。
+# 业务仓：pip install -r drawing-intelligence/requirements.txt
+# GPU 推理：pip install -r InforCenterRAG/ai-model-service/requirements.txt

@@ -1,0 +1,2 @@
+# 已并入 pipeline_all/requirements.txt。GPU 推理见 ai-model-service/requirements.txt。
+-r ../../requirements.txt

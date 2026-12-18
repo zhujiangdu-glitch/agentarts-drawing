@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>量化实验控制台</title>
+  <!-- 首屏前同步恢复页卡，避免先闪「数据集」再跳转 -->
+  <script>
+  (function () {
+    var tab = "datasets";
+    try {
+      var s = JSON.parse(sessionStorage.getItem("eval_console_ui_v1") || "null");
+      if (s && s.tab && ["datasets", "runs", "trace", "node_check", "reports", "metrics"].indexOf(s.tab) >= 0) tab = s.tab;
+    } catch (e) { /* ignore */ }
+    document.documentElement.setAttribute("data-boot-tab", tab);
+  })();
+  </script>
+  <style>
+    /* 仅首屏（app.js 加 .ui-ready 前）：按 boot-tab 只显示一页 */
+    html:not(.ui-ready) .panel { display: none; }
+    html:not(.ui-ready)[data-boot-tab="datasets"] #panel-datasets,
+    html:not(.ui-ready)[data-boot-tab="runs"] #panel-runs,
+    html:not(.ui-ready)[data-boot-tab="trace"] #panel-trace,
+    html:not(.ui-ready)[data-boot-tab="node_check"] #panel-node-check,
+    html:not(.ui-ready)[data-boot-tab="reports"] #panel-reports,
+    html:not(.ui-ready)[data-boot-tab="metrics"] #panel-metrics { display: block; }
+  </style>
+  <link rel="stylesheet" href="/static/style.css?v=20260928-parse-src" />
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>量化实验控制台</h1>
+      <p class="sub">评测操作系统 · pred→runs / GT→datasets · gateway :8080 · 本机 :8091</p>
+    </div>
+    <div id="health-pill" class="pill">检查中…</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab" data-tab="datasets">A 数据集</button>
+    <button class="tab" data-tab="runs">B 实验 Run</button>
+    <button class="tab" data-tab="trace">C 链路溯源</button>
+    <button class="tab" data-tab="node_check">D 单节点校验</button>
+    <button class="tab" data-tab="metrics">E 量化结果</button>
+    <button class="tab" data-tab="reports">F 报告对比</button>
+  </nav>
+
+  <main>
+    <!-- A 数据集；默认 active 由 data-boot-tab / app.js 决定，避免刷新闪屏 -->
+    <section id="panel-datasets" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="subtabs" role="tablist">
+            <button type="button" class="subtab active" data-sub="create">创建数据集</button>
+            <button type="button" class="subtab" data-sub="append">向已有追加</button>
+            <button type="button" class="subtab" data-sub="replace">刷新/替换真值</button>
+          </div>
+          <div id="ds-sub-create" class="subpanel active">
+            <p class="hint">图纸与真值按<strong>文件名 stem</strong>关联；真值需带类型后缀（如 <code>零件A_layout.json</code>）。</p>
+            <label>ID <input id="ds-id" placeholder="eval_dev_v0" /></label>
+            <label>描述 <input id="ds-desc" placeholder="日常评测集" /></label>
+            <label>图纸（多文件） <input id="ds-drawings" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp" /></label>
+            <label>或文件夹 <input id="ds-folder" type="file" webkitdirectory multiple /></label>
+            <div class="gt-legend" id="ds-gt-legend"></div>
+            <div class="gt-slots" id="ds-gt-slots"></div>
+            <button id="btn-ds-bundle-create" class="primary">创建并上传</button>
+            <div id="ds-upload-progress" class="upload-progress hidden" aria-live="polite">
+              <div class="upload-progress-bar"><div class="upload-progress-fill" id="ds-upload-fill"></div></div>
+              <div class="upload-progress-text" id="ds-upload-text">准备上传…</div>
+            </div>
+          </div>
+          <div id="ds-sub-append" class="subpanel">
+            <p class="hint">向已有数据集追加图纸与 GT；关联规则与创建时相同。</p>
+            <label>目标数据集 <select id="ds-upload-target"></select></label>
+            <label>追加图纸 <input id="ds-add-drawings" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp" /></label>
+            <label>追加文件夹 <input id="ds-add-folder" type="file" webkitdirectory multiple /></label>
+            <div class="gt-slots" id="add-gt-slots"></div>
+            <button id="btn-ds-bundle-add" class="primary">追加到数据集</button>
+            <div id="ds-add-upload-progress" class="upload-progress hidden" aria-live="polite">
+              <div class="upload-progress-bar"><div class="upload-progress-fill" id="ds-add-upload-fill"></div></div>
+              <div class="upload-progress-text" id="ds-add-upload-text">准备上传…</div>
+            </div>
+          </div>
+          <div id="ds-sub-replace" class="subpanel">
+            <p class="hint">用<strong>同名</strong>标注覆盖已有真值（不新增图纸）。文件名 stem 须与图纸一致，后缀仍用 <code>_layout</code> / <code>_annotation</code> 等。替换 GT-A 后会按框 IoU 迁移已有表格打标；旧 Run 仍用当时拷贝，需<strong>重跑</strong>才生效。</p>
+            <label>目标数据集 <select id="ds-replace-target"></select></label>
+            <label>真值文件夹（可选） <input id="ds-replace-folder" type="file" webkitdirectory multiple /></label>
+            <div class="gt-slots" id="replace-gt-slots"></div>
+            <button id="btn-ds-gt-replace" class="primary">替换真值</button>
+            <div id="ds-replace-upload-progress" class="upload-progress hidden" aria-live="polite">
+              <div class="upload-progress-bar"><div class="upload-progress-fill" id="ds-replace-upload-fill"></div></div>
+              <div class="upload-progress-text" id="ds-replace-upload-text">准备上传…</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>已有数据集 <button id="btn-ds-refresh" class="ghost">刷新</button></h2>
+          <div id="ds-list" class="list"></div>
+          <h3>GT 覆盖率</h3>
+          <div id="ds-coverage" class="muted">选择数据集后显示</div>
+          <h3>图纸明细</h3>
+          <div id="ds-detail" class="detail muted"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- B Runs -->
+    <section id="panel-runs" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>创建 Run</h2>
+          <div id="run-model-config" class="run-model-config muted">加载平台 / 模型…</div>
+          <label>数据集 <select id="run-dataset"></select></label>
+          <label>规则包（复用 :8080）</label>
+          <div id="run-packages" class="checks"></div>
+          <div id="run-parse-tracks" class="parse-tracks muted">选择规则包后显示解析范围</div>
+          <div id="run-parse-cache" class="parse-cache muted">选择数据集后检测解析缓存</div>
+          <div id="run-audit-source" class="audit-source muted">选择数据集后可开真值送审</div>
+          <label>名称（可空）<input id="run-name" placeholder="留空则自动：dataset__规则包名" /></label>
+          <button id="btn-run-create" class="primary">启动全流程</button>
+          <p class="hint">内容 FAIL 记 audit_content，不算 infra 崩溃</p>
+        </div>
+        <div class="card">
+          <h2>Run 列表 <button id="btn-run-refresh" class="ghost">刷新</button></h2>
+          <div id="run-list" class="list"></div>
+          <div id="run-latency" class="detail muted"></div>
+          <div id="run-pipeline-board" class="pipeline-board muted">选择 Run 查看结构化进度</div>
+          <details class="run-log-details">
+            <summary>原始日志</summary>
+            <pre id="run-log" class="log"></pre>
+          </details>
+          <div class="row">
+            <button id="btn-open-trace" class="ghost">打开溯源</button>
+            <button id="btn-run-delete" class="ghost danger">删除此 Run</button>
+            <a id="btn-dl-report" class="btn-link" href="#">下载报告</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- C 溯源 -->
+    <section id="panel-trace" class="panel">
+      <div class="card trace-workspace">
+        <div class="row trace-toolbar">
+          <label class="trace-run-field">Run <select id="trace-run"></select></label>
+          <label class="trace-drawing-field">图纸
+            <span class="trace-drawing-wrap" id="trace-drawing-wrap">
+              <select id="trace-drawing" class="trace-drawing-native" aria-hidden="true" tabindex="-1"></select>
+              <button type="button" id="trace-drawing-btn" class="trace-drawing-btn" aria-haspopup="listbox" aria-expanded="false">
+                <span class="trace-drawing-btn-text">选择图纸</span>
+              </button>
+              <div id="trace-drawing-menu" class="trace-drawing-menu hidden" role="listbox"></div>
+            </span>
+          </label>
+          <span class="trace-drawing-nav" title="按当前筛选列表顺序翻页">
+            <button type="button" id="btn-trace-drawing-prev" class="ghost sm" title="上一张图纸（Alt+←）">上一张</button>
+            <span id="trace-drawing-pos" class="trace-drawing-pos" title="当前序号 / 筛选后总数">—</span>
+            <button type="button" id="btn-trace-drawing-next" class="ghost sm" title="下一张图纸（Alt+→）">下一张</button>
+          </span>
+          <label class="trace-filter-field trace-filter-result" id="trace-filter-result-wrap">审核结果
+            <select id="trace-filter-result" title="按送审结论筛选：通过(PASS) / 不通过(FAIL)；未送审(SKIP)见「未送审核」页卡">
+              <option value="">全部</option>
+              <option value="PASS">通过</option>
+              <option value="FAIL">不通过</option>
+            </select>
+          </label>
+          <label class="trace-filter-field trace-filter-verdict" id="trace-filter-verdict-wrap">对错
+            <select id="trace-filter-verdict" title="预测与业务期望是否一致：正确=对齐；错误=不一致（需已标真值）">
+              <option value="">全部</option>
+              <option value="ok">正确</option>
+              <option value="fail">错误</option>
+            </select>
+          </label>
+          <label class="trace-filter-field trace-filter-gt" id="trace-filter-gt-wrap"><span id="trace-filter-gt-label">真值</span>
+            <select id="trace-filter-gt" title="当前环节真值是否已标注（随左侧子页签切换）">
+              <option value="">全部</option>
+              <option value="yes">存在</option>
+              <option value="no">不存在</option>
+              <option value="pending">待定</option>
+            </select>
+          </label>
+          <span id="trace-run-acc" class="trace-run-acc muted">全量正确率：—</span>
+          <span class="trace-export-group" title="导出当前 Run 全量图纸的推理包">
+            <button type="button" id="btn-export-text" class="ghost sm">导出文本区</button>
+            <button type="button" id="btn-export-ann" class="ghost sm" title="标注导出预留入口（后端尚未实现）">导出标注</button>
+          </span>
+          <span id="trace-hint" class="hint"></span>
+        </div>
+        <div id="trace-mode-banner" class="trace-mode-banner hidden" hidden></div>
+        <div id="trace-stage-tabs" class="stage-tabs"></div>
+        <div class="trace-split">
+          <div class="trace-viz-pane">
+            <div class="viz-toolbar compact">
+              <span id="trace-stage-title" class="viz-title">—</span>
+              <span id="trace-overlay-count" class="hint"></span>
+              <label class="viz-focus-label" title="选中后框在视口中的占比">定位
+                <select id="viz-focus-fill">
+                  <option value="0.25">小</option>
+                  <option value="0.45" selected>中</option>
+                  <option value="0.65">大</option>
+                  <option value="0.85">更大</option>
+                </select>
+              </label>
+              <label class="viz-focus-label" title="点选某一框后，其余框透明度">其余透明
+                <select id="viz-other-opacity">
+                  <option value="1">不降</option>
+                  <option value="0.75">75%</option>
+                  <option value="0.5" selected>50%</option>
+                  <option value="0.25">25%</option>
+                </select>
+              </label>
+              <button type="button" id="btn-viz-fit" class="ghost sm" title="适应窗口">适应</button>
+            </div>
+            <div class="viz-canvas-wrap">
+              <canvas id="trace-canvas"></canvas>
+            </div>
+          </div>
+          <div class="trace-data-pane">
+            <div class="data-subtabs" id="trace-data-subtabs" role="tablist"></div>
+            <div id="trace-data-skip" class="trace-data-body"></div>
+            <div id="trace-data-pred" class="trace-data-body active"></div>
+            <div id="trace-data-completeness" class="trace-data-body"></div>
+            <div id="trace-data-gt" class="trace-data-body"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- D 单节点校验（P0：打标旁路评测，不改写原 Run 溯源） -->
+    <section id="panel-node-check" class="panel">
+      <div class="grid-2 nc-top">
+        <div class="card">
+          <h2>发起单节点校验</h2>
+          <p class="hint" id="nc-start-hint">默认按 <strong>GT-A 真值框</strong>切片后只重跑打标（隔离打标节点），再与 GT-T 对比；可选「源 Run 预测框」做联合评测。结果写入 <code>node_checks/</code>，不改原 Run stages。</p>
+          <label>源 Run
+            <select id="nc-source-run"></select>
+          </label>
+          <label>节点种类
+            <select id="nc-kind">
+              <option value="table_tags">打标节点（GT-T）</option>
+              <option value="text_fields">结构化节点（GT-E）</option>
+            </select>
+          </label>
+          <label>切片来源
+            <select id="nc-crop-source">
+              <option value="gt_a" selected>GT-A 真值框（推荐·隔离节点）</option>
+              <option value="pred">源 Run 预测框（版面+打标联合）</option>
+            </select>
+          </label>
+          <p class="hint muted">图纸范围：默认该 Run 全部 DONE/PARTIAL 图纸。结构化节点当前仅 PDF 文本轨，且强制 GT-A + GT-T 真值。</p>
+          <button type="button" class="primary" id="btn-nc-start">开始校验</button>
+          <p id="nc-start-status" class="hint"></p>
+        </div>
+        <div class="card nc-history-card">
+          <h2>校验历史 <button type="button" class="ghost sm" id="btn-nc-list-refresh" title="重新拉取校验列表">刷新列表</button></h2>
+          <div id="nc-list" class="list nc-list"></div>
+        </div>
+      </div>
+      <div class="card nc-detail-card" style="margin-top:1rem">
+        <div class="nc-detail-head">
+          <h2>详情 <span id="nc-detail-title" class="nc-detail-title"></span></h2>
+          <span id="nc-detail-id" class="muted nc-detail-id"></span>
+        </div>
+        <div id="nc-detail-progress" class="nc-progress-panel hidden"></div>
+        <div class="nc-detail-actions row">
+          <button type="button" class="primary sm" id="btn-nc-rescore" title="用数据集里最新的 GT-T 标签重打分，不重跑 VLM">刷新结果</button>
+          <button type="button" class="ghost sm" id="btn-nc-snap" title="把当前校验汇总固化成不可变镜像">打成镜像</button>
+          <button type="button" class="ghost sm" id="btn-nc-cmp" title="当前校验与某次镜像/其它校验对比">与镜像对比</button>
+        </div>
+        <details id="nc-snap-panel" class="metrics-snap-panel nc-snap-panel">
+          <summary>单节点镜像库（改打标前后对比用）</summary>
+          <p class="hint muted">镜像只存打标校验汇总（总体 + 按图），删除原校验任务不影响已打镜像。</p>
+          <div id="nc-snap-list" class="metrics-snap-list muted">暂无镜像</div>
+        </details>
+        <div id="nc-cmp-panel" class="metrics-cmp-panel nc-cmp-panel hidden"></div>
+        <div id="nc-detail-summary" class="nc-summary"></div>
+        <div id="nc-viz-workspace" class="nc-viz-workspace hidden">
+          <div class="nc-viz-toolbar">
+            <span class="nc-drawing-nav" title="按当前校验图纸列表翻页">
+              <button type="button" class="ghost sm" id="btn-nc-drawing-prev">上一张</button>
+              <span id="nc-drawing-pos" class="nc-drawing-pos muted">—</span>
+              <button type="button" class="ghost sm" id="btn-nc-drawing-next">下一张</button>
+            </span>
+            <label>图纸
+              <select id="nc-viz-drawing"></select>
+            </label>
+            <label class="nc-viz-filter-field hidden" id="nc-viz-area-filter-wrap" title="先选业务区域；再与右侧 F1 分档叠加筛选">区域筛选
+              <select id="nc-viz-area-filter">
+                <option value="">全部区域</option>
+              </select>
+            </label>
+            <label class="nc-viz-filter-field" title="打标：三分判定；结构化：按 F1 分档 100 / 90~100 / 60~90 / 60以下（有区域时按该区域 F1）">判定筛选
+              <select id="nc-viz-filter">
+                <option value="">全部</option>
+                <option value="exact">完全正确</option>
+                <option value="partial">少选或多选</option>
+                <option value="none_correct">完全没选对</option>
+              </select>
+            </label>
+            <span id="nc-viz-drawing-stats" class="nc-viz-drawing-stats"></span>
+            <span id="nc-viz-legend" class="nc-viz-legend">
+              <span class="lg-exact">完全正确</span>
+              <span class="lg-wrong">完全没选对</span>
+              <span class="lg-miss">少选或多选</span>
+            </span>
+            <button type="button" class="ghost sm" id="btn-nc-viz-fit">适应</button>
+            <button type="button" class="ghost sm" id="btn-nc-open-trace" title="在链路溯源中打开同源图纸">打开溯源</button>
+          </div>
+          <p id="nc-viz-mode-hint" class="hint muted nc-viz-mode-hint"></p>
+          <div class="nc-viz-split">
+            <div class="nc-viz-pane">
+              <div class="viz-canvas-wrap nc-viz-canvas-wrap">
+                <canvas id="nc-canvas"></canvas>
+              </div>
+            </div>
+            <div class="nc-viz-data" id="nc-viz-data">
+              <p class="hint muted">选择图纸后，在图上点击框体或右侧行可联动定位。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- E 量化结果（P0：一次只看一个 Run） -->
+    <section id="panel-metrics" class="panel">
+      <div class="card">
+        <h2>定量实验结果</h2>
+        <p class="hint metrics-policy">
+          看一次实验跑完后，「系统识别」和「人工标注真值」对得怎么样。
+          还没标真值的图纸会显示「暂无真值」，<strong>不参与正确率计算</strong>，但仍列在下方方便补标。
+        </p>
+
+        <div id="metrics-process" class="metrics-process" aria-label="链路流程说明">
+          <div class="metrics-process-title">文本信息链路在评什么（先看流程，数字在下面）</div>
+          <div class="metrics-flow" id="metrics-flow">
+            <div class="metrics-flow-step">
+              <div class="metrics-flow-num">1</div>
+              <div class="metrics-flow-body">
+                <div class="metrics-flow-name">版面检测</div>
+                <div class="metrics-flow-desc">在图纸上框出表格、注记、绘图区等<strong>粗框</strong>。对照的是「版面真值」。</div>
+              </div>
+            </div>
+            <div class="metrics-flow-arrow" aria-hidden="true">→</div>
+            <div class="metrics-flow-step">
+              <div class="metrics-flow-num">2</div>
+              <div class="metrics-flow-body">
+                <div class="metrics-flow-name">语义标签确认</div>
+                <div class="metrics-flow-desc">给已框出的文本区域打上业务标签，如标题栏 / 明细栏 / 变更栏 / 附加栏 / 技术要求。对照的是「打标真值」。</div>
+              </div>
+            </div>
+            <div class="metrics-flow-arrow" aria-hidden="true">→</div>
+            <div class="metrics-flow-step">
+              <div class="metrics-flow-num">3</div>
+              <div class="metrics-flow-body">
+                <div class="metrics-flow-name">字段结构化</div>
+                <div class="metrics-flow-desc">从各文本区域抽出键值、行列内容。对照的是「字段真值」。</div>
+              </div>
+            </div>
+            <div class="metrics-flow-arrow" aria-hidden="true">→</div>
+            <div class="metrics-flow-step">
+              <div class="metrics-flow-num">4</div>
+              <div class="metrics-flow-body">
+                <div class="metrics-flow-name">审核对错</div>
+                <div class="metrics-flow-desc">规则给出的通过 / 不通过，是否和人工期望一致。对照的是「审核真值」。</div>
+              </div>
+            </div>
+          </div>
+          <div class="metrics-callout" id="metrics-callout">
+            <strong>容易混淆的一点：</strong>
+            「版面检测」和「语义标签确认」<em>不是一回事</em>，也<strong>不是同一套真值</strong>。
+            前者看「框有没有框到」（版面真值）；后者看「框上的业务标签对不对」（打标真值）。
+            所以「表格漏检率=0」只说明 table 粗框都被检测到了，
+            <strong>仍可能</strong>在语义标签里出现「标错」（标签没标对，含漏标）。
+            「表格漏检」与「语义标错」不要混着看。
+          </div>
+          <details class="metrics-glossary-details" id="metrics-glossary">
+            <summary>举个例子：下面这些数是怎么算出来的（点开）</summary>
+            <div id="metrics-glossary-body" class="metrics-ex">
+              <p class="muted metrics-ex-loading">选择实验任务并刷新结果后，这里会按任务类型展示对应计算示例。</p>
+            </div>
+          </details>
+        </div>
+        <div class="row metrics-toolbar">
+          <label>实验任务 <select id="metrics-run"></select></label>
+          <button id="btn-metrics-load" class="primary">刷新结果</button>
+          <button id="btn-metrics-snap" class="ghost" type="button" title="把当前量化汇总固化成不可变镜像">打成镜像</button>
+          <button id="btn-metrics-cmp" class="ghost" type="button" title="当前结果与某次镜像对比">与镜像对比</button>
+          <span id="metrics-hint" class="hint"></span>
+        </div>
+        <details id="metrics-snap-panel" class="metrics-snap-panel">
+          <summary>量化镜像库（改代码前后对比用）</summary>
+          <p class="hint muted">镜像只存量化汇总，不受 Run「重跑覆盖」影响。建议改后端前先打一版。</p>
+          <div id="metrics-snap-list" class="metrics-snap-list muted">暂无镜像</div>
+        </details>
+        <div id="metrics-cmp-panel" class="metrics-cmp-panel hidden"></div>
+        <div id="metrics-kpis" class="metrics-kpis"></div>
+        <div id="metrics-sections" class="metrics-sections"></div>
+        <h3 class="metrics-drawings-title">每张图怎么样</h3>
+        <div id="metrics-drawings" class="metrics-drawings"></div>
+      </div>
+    </section>
+
+    <!-- E 报告对比 -->
+    <section id="panel-reports" class="panel">
+      <div class="card">
+        <h2>实验报告与对比</h2>
+        <p class="hint">
+          本页提供 Markdown 报告导出，以及<strong>同数据集下两 Run 的审核真值（GT-C）对比</strong>。
+          完整定量汇总（版面 / 语义标签 / 字段结构化 / 审核 / 耗时）请先看「D 量化结果」。
+        </p>
+        <h3>单 Run 报告</h3>
+        <div class="row">
+          <label>实验任务 <select id="rpt-run"></select></label>
+          <button id="btn-rpt-view" class="primary">预览报告</button>
+          <a id="btn-rpt-dl" class="btn-link" href="#">下载 Markdown</a>
+        </div>
+        <pre id="rpt-preview" class="log" style="max-height:280px"></pre>
+        <hr />
+        <h3>Run 对比（审核真值 · GT-C）</h3>
+        <p class="hint">比较 baseline 与 candidate 在每条审核规则上与人工期望是否一致；不含版面/语义/字段环节。
+          若要比<strong>整页量化 KPI</strong>（改代码前后），请到「D 量化结果」打镜像并对比。</p>
+        <div class="row">
+          <label>Baseline <select id="cmp-base"></select></label>
+          <label>Candidate <select id="cmp-cand"></select></label>
+          <button id="btn-cmp" class="primary">对比</button>
+        </div>
+        <div id="cmp-summary" class="detail"></div>
+        <div id="cmp-rows" class="list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/trace_viz.js?v=20260826j"></script>
+  <script src="/static/app.js?v=20260928-parse-src"></script>
+</body>
+</html>

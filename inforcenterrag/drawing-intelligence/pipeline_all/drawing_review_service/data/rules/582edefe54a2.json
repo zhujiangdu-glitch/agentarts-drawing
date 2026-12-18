@@ -1,0 +1,37 @@
+{
+  "rule_id": "582edefe54a2",
+  "name": "锥度标注中比例分母大小判定",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "taper",
+  "audit_prompt": "锥度比值的分母大于1",
+  "enabled": true,
+  "severity": "ERROR",
+  "batch_size": 1,
+  "version": 1,
+  "created_at": "2026-07-13T07:01:45+00:00",
+  "package_id": "67ca9a8d4b90",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "audit_conditions": [],
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/582edefe54a2/positive/img_v3_0213j_d8f1c575-c7ae-4276-b38f-afefa2dc03eg.jpg",
+        "description": "锥度比值的分母为15大于1，这是锥度比值的分母大于1的正例示例"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/582edefe54a2/negative/img_v3_0213j_1d3de473-c137-464e-a03e-379f54f2c15g.jpg",
+        "description": "锥度比值的分母为1不大于1，这是锥度比值的分母大于1的反例示例"
+      }
+    ]
+  },
+  "package_ids": [
+    "67ca9a8d4b90"
+  ]
+}

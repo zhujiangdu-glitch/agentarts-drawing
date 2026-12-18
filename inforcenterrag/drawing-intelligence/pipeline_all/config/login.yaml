@@ -1,0 +1,27 @@
+# 图纸审图平台 — 登录配置（与 license.yaml 分离）
+# 敏感信息（数据库密码等）请写在 login.local.yaml（已 gitignore），会覆盖本文件同名字段。
+
+# InforCenter 库（登录校验 USERINFO）。格式与 Apps.database ConnectionString 相同
+# 出厂默认关闭登录；客户有库时：login.enabled=true，并在 login.local.yaml 写连接串（勿提交密码）。
+database:
+  type: SQLSERVER   # SQLSERVER / MYSQL / ORACLE
+  connection_string: "server=127.0.0.1;database=PLM;uid=sa;pwd="
+  timeout: 15
+  # odbc_driver: "ODBC Driver 17 for SQL Server"
+
+login:
+  enabled: false
+  check_license: false          # 登录时不验许可（算力入口已有 license_guard）
+  session_ttl_hours: 8
+  cookie_name: review_sid
+  cookie_secure: false          # 生产 HTTPS 环境改为 true
+  cookie_samesite: lax
+  # 本机服务互调免登录 cookie（eval:8091 → gateway:8080 的 /api/*）。浏览器外网访问仍须登录。
+  allow_loopback_api: true
+  # 管理员：可见/操作 created_by 为空的历史（system）任务
+  admin_user_ids: []
+  admin_user_codes: ["system"]
+  # 跨机服务互调时设置；请求头 X-Review-Internal-Token（也可用环境变量 REVIEW_INTERNAL_TOKEN）
+  # internal_token: ""
+  # redis_url: redis://127.0.0.1:6379/1   # 可选；默认用 gateway queue.redis_url
+  # redis_key_prefix: auth:session:

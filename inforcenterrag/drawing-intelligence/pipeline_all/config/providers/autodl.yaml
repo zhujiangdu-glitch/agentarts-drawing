@@ -1,0 +1,40 @@
+# AutoDL OpenAI 兼容网关预设
+# 文档：https://www.autodl.art （模型广场 → 调用说明）
+# 用法：在 shared.local.yaml 增加：
+#   _include:
+#     - providers/autodl.yaml
+# 并配置 api_tokens / 环境变量 LLM_API_TOKEN。
+# 详细说明见同目录 README.md。
+
+llm:
+  provider: autodl                        # 日志标签
+  api_base_url: https://www.autodl.art/api/v1
+  # 文本审核默认模型；可在 shared.local 的 llm.model_name 单独覆盖为更快模型
+  model_name: qwen3-vl-plus
+  timeout_sec: 300                        # 大模型宜加长
+  openai_compat:
+    request_json_object: true
+    # 公有云一般不接受本地 Qwen 网关的 thinking 扩展字段
+    send_thinking_flags: false
+  retry:
+    max_attempts: 6
+    interval_sec: 2.0
+    max_interval_sec: 30.0
+    exponential_backoff: true             # 公有云偶发限流时退避更合适
+    rotate_token_on_retry: true
+
+vlm:
+  provider: autodl
+  api_base_url: https://www.autodl.art/api/v1
+  # 文本解析/打标默认模型；可在 shared.local 的 vlm.model_name 单独换成更强多模态
+  model_name: qwen3.6-plus
+  timeout_sec: 300
+  openai_compat:
+    request_json_object: true
+    send_thinking_flags: false
+  retry:
+    max_attempts: 6
+    interval_sec: 2.0
+    max_interval_sec: 30.0
+    exponential_backoff: true
+    rotate_token_on_retry: true

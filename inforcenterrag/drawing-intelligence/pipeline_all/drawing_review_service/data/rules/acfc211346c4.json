@@ -1,0 +1,37 @@
+{
+  "rule_id": "acfc211346c4",
+  "name": "中心孔类型的判定",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "center_hole",
+  "audit_prompt": "要求中心孔型式是C型中心孔，不是C型中心孔则判错",
+  "enabled": true,
+  "severity": "ERROR",
+  "batch_size": 1,
+  "version": 1,
+  "created_at": "2026-07-13T07:03:58+00:00",
+  "package_id": "1853904812c4",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "audit_conditions": [],
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/acfc211346c4/positive/屏幕截图 2026-07-14 155227.png",
+        "description": "图中是C型中心孔"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/acfc211346c4/negative/屏幕截图 2026-07-14 155244.png",
+        "description": "图中是R型中心孔，不是C型中心孔"
+      }
+    ]
+  },
+  "package_ids": [
+    "1853904812c4"
+  ]
+}

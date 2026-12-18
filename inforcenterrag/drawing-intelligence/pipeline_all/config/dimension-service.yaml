@@ -1,0 +1,39 @@
+# dimension-service（:8068）入口配置（中央配置目录）
+# 职责：标注/尺寸 YOLO+OCR+VLM；API + ARQ Worker（Redis DB/3）
+# 用法：export PIPELINE_CONFIG=.../pipeline_all/config/dimension-service.yaml
+# 或由 scripts/run_server.sh / serve.py 默认指向本文件。
+#
+# 合并（同 shared → shared.local）：
+#   1) 包内 default.yaml（检测/VLM 细项等）
+#   2) 包内 vlm.local.yaml（本机端点/Token，可选；后加载覆盖）
+#   3) 本文件（端口与队列）
+#   4) dimension-service.local.yaml（本机 worker/池大小等，可选；loader 最后覆盖本文件同名字段）
+
+_include:
+  - ../dimension_service/config/default.yaml  # 包内检测、属性池、VLM prompt 等
+  - ../dimension_service/config/vlm.local.yaml  # 本机覆盖；不存在则跳过
+  - dimension-service.local.yaml  # 本机 worker/池大小等；不存在则跳过
+
+# ---------- HTTP ----------
+server:
+  host: 0.0.0.0
+  port: 8068                              # gateway parse.dimension_service.base_url 须一致
+
+# ---------- 异步队列（ARQ；与 gateway=/1、text-extract=/2 分 DB）----------
+queue:
+  enabled: true
+  redis_db: 3                             # Redis DB；host/port 见 shared.yaml
+  worker_processes: 5                     # 标注轨通常更重，进程数宜保守
+  max_jobs: 1
+  job_timeout_sec: 3600
+
+logging:
+  file: dimension_service.log
+
+# 推理已迁到 ai-model-service；算力仓 URL 见 shared.yaml；本进程不再预热 GPU 池
+model_runtime:
+  layout_warmup_on_startup: false
+  layout_warmup_predict: false
+  symbol_resident: false
+  symbol_warmup_on_startup: false
+  symbol_warmup_predict: false

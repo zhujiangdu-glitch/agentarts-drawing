@@ -1,0 +1,9 @@
+# 示例：每天 02:00 本机跑部署冒烟（按需改路径）
+# crontab -e 后加入：
+#
+# 0 2 * * * /bin/bash -lc 'cd /home/ht/lmz/code/Langchain/InforCenterRAG/drawing-intelligence/deploy && bash scripts/ci_daily.sh >> logs/deploy-ci/cron.log 2>&1'
+#
+# 强制每周全量重建可另加：
+# 0 3 * * 0 /bin/bash -lc 'cd …/deploy && FORCE_BUILD=1 bash scripts/ci_daily.sh'
+#
+# 日志目录：drawing-intelligence/logs/deploy-ci/（已 gitignore）

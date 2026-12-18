@@ -1,0 +1,39 @@
+{
+  "rule_id": "2279fbc3b997",
+  "name": "孔加工标注中孔类型的判定",
+  "rule_category": "natural_language",
+  "review_area": "drawing_area",
+  "text_audit_grain": "area",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-07-13T07:17:42+00:00",
+  "package_ids": [
+    "1853904812c4"
+  ],
+  "package_id": "1853904812c4",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "updated_at": "2026-09-21T06:55:37+00:00",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "hole",
+  "audit_prompt": "要求孔加工的类型是沉孔，若不是沉孔则判错",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/2279fbc3b997/positive/屏幕截图 2026-07-14 144617.png",
+        "description": "这是圆柱形沉孔，大圆直径为6.5mm，深3mm，小圆直径为3.4，是沉孔的正确样式"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/2279fbc3b997/negative/屏幕截图 2026-07-14 144545.png",
+        "description": "这是光孔，直径5mm，深5mm，不是沉孔"
+      }
+    ]
+  }
+}

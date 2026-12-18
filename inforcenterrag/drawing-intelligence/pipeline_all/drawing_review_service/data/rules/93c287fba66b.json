@@ -1,0 +1,45 @@
+{
+  "rule_id": "93c287fba66b",
+  "name": "配合公差判定",
+  "rule_category": "natural_language",
+  "review_area": "drawing_area",
+  "text_audit_grain": "area",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-07-13T07:34:05+00:00",
+  "package_id": "735fd0172616",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "updated_at": "2026-07-31T06:27:47+00:00",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "dimension_tolerance",
+  "audit_prompt": "若该尺寸公差是一个配合公差， 尺要求需要同时包含一个大写和一个小写字母，若没有则为错",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/93c287fba66b/positive/屏幕截图 2026-07-14 143242.png",
+        "description": "这是一个配合公差，孔的公差为H8，轴的公差为h7，是配合公差的正确样式"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/93c287fba66b/negative/屏幕截图 2026-07-14 143339.png",
+        "description": "这个尺寸公差只有一个大写字母，不是配合公差"
+      }
+    ]
+  },
+  "annotation_type": {
+    "id": "tolerance_kinds_fit_tolerance",
+    "label_zh": "配合公差",
+    "value": "fit_tolerance",
+    "parentField": "tolerance_kinds"
+  },
+  "package_ids": [
+    "735fd0172616"
+  ]
+}

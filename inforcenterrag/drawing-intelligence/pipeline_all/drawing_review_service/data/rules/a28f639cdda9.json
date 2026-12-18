@@ -1,0 +1,45 @@
+{
+  "rule_id": "a28f639cdda9",
+  "name": "圆柱度判定",
+  "rule_category": "natural_language",
+  "review_area": "drawing_area",
+  "text_audit_grain": "area",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-07-13T07:41:57+00:00",
+  "package_id": "3512419be5f7",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "updated_at": "2026-07-30T07:51:08+00:00",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "geometric_tolerance",
+  "audit_prompt": "当圆柱度标注的公差带宽度小于 0.005 时判对，否则判错；",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/a28f639cdda9/positive/img_v3_0213j_a731dbb5-c091-48f1-8f65-3e22269d2bcg.jpg",
+        "description": "圆柱度的公差带宽度数值为0.004小于0.005，这是圆柱度的公差带宽度小于0.005的正例样式"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/a28f639cdda9/negative/img_v3_0213j_7b1be8bf-bedb-4c0b-92f3-413ed14091eg.jpg",
+        "description": "圆柱度的公差带宽度数值为0.006大于0.005，这是圆柱度的公差带宽度小于0.005的反例样式"
+      }
+    ]
+  },
+  "annotation_type": {
+    "id": "tolerance_feature_cylindricity",
+    "label_zh": "圆柱度",
+    "value": "cylindricity",
+    "parentField": "tolerance_feature"
+  },
+  "package_ids": [
+    "3512419be5f7"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "jobId": "prt-20260827080201-3e132a7b",
+  "status": "succeeded",
+  "message": "执行完成",
+  "sourceFileName": "210300492_s_210300492-004-dwg1.prt",
+  "command": "\"D:\\Program Files\\Siemens\\DesigncenterNX2512\\NXBIN\\managed\\NxDrawingJsonExporter.Cli.exe\" D:\\NX\\PRT-Recognize\\PrtRecognizeApi\\data\\jobs\\prt-20260827080201-3e132a7b\\input\\210300492_s_210300492-004-dwg1.prt -pdf -json -out D:\\NX\\PRT-Recognize\\PrtRecognizeApi\\data\\jobs\\prt-20260827080201-3e132a7b\\output",
+  "cwd": "D:\\NX\\PRT-Recognize\\NX数据解析--2512",
+  "nxEnv": "UGII_BASE_DIR=D:\\Program Files\\Siemens\\DesigncenterNX2512\nUGII_ROOT_DIR=D:\\Program Files\\Siemens\\DesigncenterNX2512\\UGII\nPATH=D:\\Program Files\\Siemens\\DesigncenterNX2512\\NXBIN\\managed;D:\\Program Files\\Siemens\\DesigncenterNX2512\\NXBIN;D:\\anaconda3\\condabin;C:\\Program Files\\Microsoft MPI\\Bin\\;...(42 entries)",
+  "pid": null,
+  "exitCode": 0,
+  "error": null,
+  "files": [
+    {
+      "name": "210300492_s_210300492-004-dwg1.pdf",
+      "size": 398592,
+      "downloadUrl": "/api/v1/jobs/prt-20260827080201-3e132a7b/files/210300492_s_210300492-004-dwg1.pdf"
+    },
+    {
+      "name": "210300492_s_210300492-004-dwg1_annotation.json",
+      "size": 2495,
+      "downloadUrl": "/api/v1/jobs/prt-20260827080201-3e132a7b/files/210300492_s_210300492-004-dwg1_annotation.json"
+    },
+    {
+      "name": "210300492_s_210300492-004-dwg1_table.json",
+      "size": 21119,
+      "downloadUrl": "/api/v1/jobs/prt-20260827080201-3e132a7b/files/210300492_s_210300492-004-dwg1_table.json"
+    }
+  ],
+  "createdAt": "2026-08-27T08:02:01Z",
+  "startedAt": "2026-08-27T08:02:01Z",
+  "finishedAt": "2026-08-27T08:02:33Z",
+  "stdout": "正在打开文件: D:\\NX\\PRT-Recognize\\PrtRecognizeApi\\data\\jobs\\prt-20260827080201-3e132a7b\\input\\210300492_s_210300492-004-dwg1.prt\r\n正在导出PDF...\r\ninput C:\\Users\\admin\\AppData\\Local\\Temp\\adminz8okg0cpeysp.cgm output \r\nPDF导出完成: D:\\NX\\PRT-Recognize\\PrtRecognizeApi\\data\\jobs\\prt-20260827080201-3e132a7b\\output\\210300492_s_210300492-004-dwg1.pdf\r\n正在导出JSON...\r\nJSON导出完成\n  标注: 6 条 -> D:\\NX\\PRT-Recognize\\PrtRecognizeApi\\data\\jobs\\prt-20260827080201-3e132a7b\\output\\210300492_s_210300492-004-dwg1_annotation.json\n  表格: 57 条 -> D:\\NX\\PRT-Recognize\\PrtRecognizeApi\\data\\jobs\\prt-20260827080201-3e132a7b\\output\\210300492_s_210300492-004-dwg1_table.json\r\n全部导出完成",
+  "stderr": ""
+}

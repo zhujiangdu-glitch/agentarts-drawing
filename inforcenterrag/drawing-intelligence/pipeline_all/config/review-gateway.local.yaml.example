@@ -1,0 +1,16 @@
+# 复制为 review-gateway.local.yaml（已 gitignore）
+# 仅写 Gateway 本机差异：端口、CAD 地址、队列并发等；LLM/VLM Token 仍用 shared.local.yaml
+
+# server:
+#   port: 9080                            # 改端口后 eval-console 会自动跟随（无需改 base_url）
+
+# parse:
+#   cad_parse_service:
+#     base_url: http://10.0.62.20:18761
+#     prt_base_url: http://10.15.205.59:18762
+#   file_crypto:
+#     enabled: true
+#     base_url: http://127.0.0.1:18074
+
+# queue:
+#   worker_processes: 4

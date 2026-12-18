@@ -1,0 +1,15 @@
+PyYAML
+requests
+# htlicense（内网 PyPI）: pip install htlicense -i http://10.0.62.250:8081/simple --trusted-host 10.0.62.250
+pycryptodome>=3.19.0
+pycocotools
+pyodbc>=5.0.0
+fastapi
+uvicorn
+python-multipart
+pytest
+httpx
+pymupdf
+openpyxl
+redis
+arq>=0.26

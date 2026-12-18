@@ -1,0 +1,45 @@
+{
+  "rule_id": "d639b168fa17",
+  "name": "全跳动判定",
+  "rule_category": "natural_language",
+  "review_area": "drawing_area",
+  "text_audit_grain": "area",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-07-13T07:45:36+00:00",
+  "package_id": "3512419be5f7",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "updated_at": "2026-07-30T07:51:59+00:00",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "geometric_tolerance",
+  "audit_prompt": "当全跳动标注中框格数量大于 3 时判对，否则判错；",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/d639b168fa17/positive/屏幕截图 2026-07-14 162643.png",
+        "description": "全跳动标注中框格数量为4，大于3，正确"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/d639b168fa17/negative/屏幕截图 2026-07-14 162730.png",
+        "description": "全跳动标注中框格数量为3，不大于3，错误"
+      }
+    ]
+  },
+  "annotation_type": {
+    "id": "tolerance_feature_total_runout",
+    "label_zh": "全跳动",
+    "value": "total_runout",
+    "parentField": "tolerance_feature"
+  },
+  "package_ids": [
+    "3512419be5f7"
+  ]
+}

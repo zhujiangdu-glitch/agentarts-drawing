@@ -1,0 +1,38 @@
+# drawing-intelligence 业务依赖（CPU）
+# GPU 推理已迁到同级 ai-model-service，本仓不要装 torch / paddle / paddleocr / ultralytics。
+#
+#   cd drawing-intelligence
+#   pip install -r requirements.txt
+#   pip install "htlicense>=0.3.5" -i http://10.0.62.250:8081/simple --trusted-host 10.0.62.250
+#
+# 公司许可 htlicense 走内网源，不写进本文件。
+
+# 图像后处理（版面涂白、符号裁剪可视化、OCR 后处理）
+numpy
+opencv-python
+Pillow
+
+# 配置 / HTTP
+PyYAML
+requests
+httpx
+fastapi
+uvicorn
+python-multipart
+
+# 图纸与表格
+pymupdf
+openpyxl
+
+# 网关登录 / 队列
+pyodbc>=5.0.0
+oracledb>=2.0.0
+pymysql>=1.1.0
+redis
+arq>=0.26
+
+# 公司许可相关密码学（htlicense 配套）
+pycryptodome>=3.19.0
+
+# 单测
+pytest

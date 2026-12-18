@@ -1,0 +1,115 @@
+# 图12 基孔制 / 图13 基轴制 优先配合表（GB/T 1801 系列）
+# preferred=true 表示表中粗方框（优选）组合
+
+meta:
+  standard: GB/T 1801
+  figures:
+    - 图12 基孔制配合的优先配合
+    - 图13 基轴制配合的优先配合
+
+entries:
+  # --- 基孔制 H6 ---
+  - { basis_system: hole_basis, basic_code: H6, mate_code: g5, fit_property: clearance, preferred: false }
+  - { basis_system: hole_basis, basic_code: H6, mate_code: h5, fit_property: clearance, preferred: false }
+  - { basis_system: hole_basis, basic_code: H6, mate_code: js5, fit_property: transition, preferred: false }
+  - { basis_system: hole_basis, basic_code: H6, mate_code: k5, fit_property: transition, preferred: false }
+  - { basis_system: hole_basis, basic_code: H6, mate_code: m5, fit_property: transition, preferred: false }
+  - { basis_system: hole_basis, basic_code: H6, mate_code: n5, fit_property: interference, preferred: false }
+  - { basis_system: hole_basis, basic_code: H6, mate_code: p5, fit_property: interference, preferred: true }
+
+  # --- 基孔制 H7 ---
+  - { basis_system: hole_basis, basic_code: H7, mate_code: f6, fit_property: clearance, preferred: false }
+  - { basis_system: hole_basis, basic_code: H7, mate_code: g6, fit_property: clearance, preferred: true }
+  - { basis_system: hole_basis, basic_code: H7, mate_code: h6, fit_property: clearance, preferred: true }
+  - { basis_system: hole_basis, basic_code: H7, mate_code: js6, fit_property: transition, preferred: true }
+  - { basis_system: hole_basis, basic_code: H7, mate_code: k6, fit_property: transition, preferred: true }
+  - { basis_system: hole_basis, basic_code: H7, mate_code: m6, fit_property: transition, preferred: false }
+  - { basis_system: hole_basis, basic_code: H7, mate_code: n6, fit_property: transition, preferred: true }
+  - { basis_system: hole_basis, basic_code: H7, mate_code: p6, fit_property: interference, preferred: true }
+  - { basis_system: hole_basis, basic_code: H7, mate_code: r6, fit_property: interference, preferred: true }
+  - { basis_system: hole_basis, basic_code: H7, mate_code: s6, fit_property: interference, preferred: true }
+  - { basis_system: hole_basis, basic_code: H7, mate_code: t6, fit_property: interference, preferred: false }
+  - { basis_system: hole_basis, basic_code: H7, mate_code: u6, fit_property: interference, preferred: false }
+  - { basis_system: hole_basis, basic_code: H7, mate_code: x6, fit_property: interference, preferred: false }
+
+  # --- 基孔制 H8 ---
+  - { basis_system: hole_basis, basic_code: H8, mate_code: e7, fit_property: clearance, preferred: false }
+  - { basis_system: hole_basis, basic_code: H8, mate_code: f7, fit_property: clearance, preferred: true }
+  - { basis_system: hole_basis, basic_code: H8, mate_code: h7, fit_property: clearance, preferred: true }
+  - { basis_system: hole_basis, basic_code: H8, mate_code: js7, fit_property: transition, preferred: false }
+  - { basis_system: hole_basis, basic_code: H8, mate_code: k7, fit_property: transition, preferred: false }
+  - { basis_system: hole_basis, basic_code: H8, mate_code: m7, fit_property: transition, preferred: false }
+  - { basis_system: hole_basis, basic_code: H8, mate_code: s7, fit_property: interference, preferred: false }
+  - { basis_system: hole_basis, basic_code: H8, mate_code: u7, fit_property: interference, preferred: false }
+
+  - { basis_system: hole_basis, basic_code: H8, mate_code: d8, fit_property: clearance, preferred: false }
+  - { basis_system: hole_basis, basic_code: H8, mate_code: e8, fit_property: clearance, preferred: true }
+  - { basis_system: hole_basis, basic_code: H8, mate_code: f8, fit_property: clearance, preferred: false }
+  - { basis_system: hole_basis, basic_code: H8, mate_code: h8, fit_property: clearance, preferred: false }
+
+  # --- 基孔制 H9 ---
+  - { basis_system: hole_basis, basic_code: H9, mate_code: d8, fit_property: clearance, preferred: false }
+  - { basis_system: hole_basis, basic_code: H9, mate_code: e8, fit_property: clearance, preferred: true }
+  - { basis_system: hole_basis, basic_code: H9, mate_code: f8, fit_property: clearance, preferred: false }
+  - { basis_system: hole_basis, basic_code: H9, mate_code: h8, fit_property: clearance, preferred: false }
+
+  # --- 基孔制 H10 ---
+  - { basis_system: hole_basis, basic_code: H10, mate_code: b9, fit_property: clearance, preferred: false }
+  - { basis_system: hole_basis, basic_code: H10, mate_code: c9, fit_property: clearance, preferred: false }
+  - { basis_system: hole_basis, basic_code: H10, mate_code: d9, fit_property: clearance, preferred: true }
+  - { basis_system: hole_basis, basic_code: H10, mate_code: e9, fit_property: clearance, preferred: false }
+  - { basis_system: hole_basis, basic_code: H10, mate_code: h9, fit_property: clearance, preferred: true }
+
+  # --- 基孔制 H11 ---
+  - { basis_system: hole_basis, basic_code: H11, mate_code: b11, fit_property: clearance, preferred: true }
+  - { basis_system: hole_basis, basic_code: H11, mate_code: c11, fit_property: clearance, preferred: true }
+  - { basis_system: hole_basis, basic_code: H11, mate_code: d10, fit_property: clearance, preferred: false }
+  - { basis_system: hole_basis, basic_code: H11, mate_code: h10, fit_property: clearance, preferred: false }
+
+  # --- 基轴制 h5 ---
+  - { basis_system: shaft_basis, basic_code: h5, mate_code: G6, fit_property: clearance, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h5, mate_code: H6, fit_property: clearance, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h5, mate_code: JS6, fit_property: transition, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h5, mate_code: K6, fit_property: transition, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h5, mate_code: M6, fit_property: transition, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h5, mate_code: N6, fit_property: interference, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h5, mate_code: P6, fit_property: interference, preferred: false }
+
+  # --- 基轴制 h6 ---
+  - { basis_system: shaft_basis, basic_code: h6, mate_code: F7, fit_property: clearance, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h6, mate_code: G7, fit_property: clearance, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h6, mate_code: H7, fit_property: clearance, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h6, mate_code: JS7, fit_property: transition, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h6, mate_code: K7, fit_property: transition, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h6, mate_code: M7, fit_property: transition, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h6, mate_code: N7, fit_property: transition, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h6, mate_code: P7, fit_property: interference, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h6, mate_code: R7, fit_property: interference, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h6, mate_code: S7, fit_property: interference, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h6, mate_code: T7, fit_property: interference, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h6, mate_code: U7, fit_property: interference, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h6, mate_code: X7, fit_property: interference, preferred: false }
+
+  # --- 基轴制 h7 ---
+  - { basis_system: shaft_basis, basic_code: h7, mate_code: E8, fit_property: clearance, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h7, mate_code: F8, fit_property: clearance, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h7, mate_code: H8, fit_property: clearance, preferred: true }
+
+  # --- 基轴制 h8 ---
+  - { basis_system: shaft_basis, basic_code: h8, mate_code: D9, fit_property: clearance, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h8, mate_code: E9, fit_property: clearance, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h8, mate_code: F9, fit_property: clearance, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h8, mate_code: H9, fit_property: clearance, preferred: true }
+
+  # --- 基轴制 h9 ---
+  - { basis_system: shaft_basis, basic_code: h9, mate_code: E8, fit_property: clearance, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h9, mate_code: F8, fit_property: clearance, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h9, mate_code: H8, fit_property: clearance, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h9, mate_code: D9, fit_property: clearance, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h9, mate_code: E9, fit_property: clearance, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h9, mate_code: F9, fit_property: clearance, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h9, mate_code: H9, fit_property: clearance, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h9, mate_code: B11, fit_property: clearance, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h9, mate_code: C10, fit_property: clearance, preferred: false }
+  - { basis_system: shaft_basis, basic_code: h9, mate_code: D10, fit_property: clearance, preferred: true }
+  - { basis_system: shaft_basis, basic_code: h9, mate_code: H10, fit_property: clearance, preferred: false }

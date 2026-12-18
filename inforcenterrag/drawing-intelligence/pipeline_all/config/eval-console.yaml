@@ -1,0 +1,37 @@
+# eval-console-service（:8091）量化实验控制台
+# 职责：数据集 / Run / 报告；推理经 HTTP 调 gateway，不直连下游模型服务
+
+_include:
+  - shared.yaml
+  - shared.local.yaml
+
+# 评测数据与 runs 根目录（相对 eval_console_service 包根）
+# 下含 datasets/、runs/（通常 gitignore）
+eval_root: ../drawing_review_service/eval
+
+# 与 gateway 共用 rules（读规则包展开；实际审核仍走 gateway HTTP）
+rules_data_dir: ../drawing_review_service/data
+
+server:
+  host: 0.0.0.0
+  port: 8091                              # 浏览器打开 http://127.0.0.1:8091/
+
+# C 页审核明细「说明」展示上限（字符，汉字计 1）；超出折叠，可点展开看全文。0=不截断
+ui:
+  audit_reason_max_chars: 150
+
+gateway:
+  # base_url 省略 → 自动读 config/review-gateway.yaml server.port
+  timeout_sec: 120                        # 单次 HTTP 超时（创建任务等）
+  poll_interval_sec: 2.0                  # 轮询 job 状态间隔
+  poll_timeout_sec: 7200                  # 单图/单任务最长等待（秒）
+
+# 单节点校验：多图并行打标（每张图一次 gateway→text-extract /v1/table-tag）
+# 默认对齐 text-extract.yaml queue.worker_processes；也可用环境变量 NODE_CHECK_CONCURRENCY 覆盖
+node_checks:
+  concurrency: 9
+  # 单图最长等待（秒）；超时标 FAILED 并强制写 summary，避免卡在最后一张。环境变量 NODE_CHECK_DRAWING_TIMEOUT_SEC 可覆盖
+  drawing_timeout_sec: 900
+
+logging:
+  file: logs/eval_console.log

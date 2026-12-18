@@ -1,0 +1,502 @@
+# 审图规则统一数据模型（父类 Rule + 两类子类 NaturalLanguageRule / StructuredRule）
+# 逻辑模型与存储解耦：可映射为 JSON 文件、关系库列 + JSONB 等。
+
+meta:
+  version: "1.0.0"
+  label_zh: 审图规则数据模型
+  description: >
+    父类 Rule 描述规则身份与调度元数据；payload 按 rule_category 多态。
+    「文本区 / 绘图区」仅由父类 review_area 表达；审核路由由 review_area + rule_category 推导。
+
+store:
+  file: saved_rules.json
+  store_version: 2
+  fields:
+    - id: meta
+      type: RuleStoreMeta
+    - id: rules
+      type: Rule[]
+
+# 文本区 id 列表（与 enums.review_area 中除 drawing_area 外的项一致）
+text_review_areas:
+  - title_block
+  - bom
+  - revisions
+  - technical_requirements
+  - additional_block
+
+drawing_review_area: drawing_area
+
+# 审核路由：由父类 review_area + rule_category 推导，不在 payload 重复维护
+routing:
+  - rule_category: natural_language
+    area_group: text
+    engine: llm
+  - rule_category: natural_language
+    area_group: drawing
+    engine: vlm
+  - rule_category: structured
+    area_group: text
+    engine: code_text
+  - rule_category: structured
+    area_group: drawing
+    engine: code_drawing
+
+enums:
+  rule_category:
+    - id: natural_language
+      label_zh: 自然语言规则
+      description: 自然语言录入，VLM/LLM 审核
+    - id: structured
+      label_zh: 结构化规则
+      description: 结构化录入，代码（确定性）审核
+
+  review_area:
+    - id: drawing_area
+      label_zh: 绘图区
+      area_group: drawing
+      structured_entry: true
+    - id: title_block
+      label_zh: 标题栏
+      area_group: text
+      structured_entry: true
+    - id: bom
+      label_zh: 明细栏
+      area_group: text
+      structured_entry: true
+    - id: revisions
+      label_zh: 变更栏
+      area_group: text
+      structured_entry: true
+    - id: technical_requirements
+      label_zh: 技术要求
+      area_group: text
+      structured_entry: false
+      structured_entry_hint_zh: 技术要求规则建议使用自然语言录入；结构化编辑不可用。
+    - id: additional_block
+      label_zh: 附加栏
+      area_group: text
+      structured_entry: true
+
+  severity:
+    - id: ERROR
+      label_zh: 错误
+    - id: WARNING
+      label_zh: 警告
+    - id: INFO
+      label_zh: 建议
+
+  rule_source:
+    - id: national_standard
+      label_zh: 国家标准
+    - id: industry_standard
+      label_zh: 行业标准
+    - id: enterprise_standard
+      label_zh: 企业标准
+    - id: personal_experience
+      label_zh: 个人经验
+    - id: standard_management
+      label_zh: 标准管理
+
+  # 与 config/dimension_types.yaml 对齐；NL 规则 payload.dimensionType 存 id 字符串
+  dimension_type:
+    - id: dimension_tolerance
+      label_zh: 尺寸公差
+    - id: geometric_tolerance
+      label_zh: 形位公差
+    - id: hole
+      label_zh: 孔标注
+    - id: thread
+      label_zh: 螺纹
+    - id: roughness
+      label_zh: 表面粗糙度
+    - id: diameter
+      label_zh: 直径标注
+    - id: radius
+      label_zh: 半径标注
+    - id: sphere_diameter
+      label_zh: 球直径
+    - id: sphere_radius
+      label_zh: 球半径
+    - id: chamfer
+      label_zh: 倒角标注
+    - id: angle
+      label_zh: 角度标注
+    - id: arc
+      label_zh: 弧长标注
+    - id: square
+      label_zh: 正方形标注
+    - id: linear_dimension
+      label_zh: 尺寸数字
+    - id: thickness
+      label_zh: 厚度
+    - id: section_view_name
+      label_zh: 剖视图名称
+    - id: detail_view_name
+      label_zh: 放大图名称
+    - id: reference_dimension
+      label_zh: 参考尺寸
+    - id: theoretically_exact_dimension
+      label_zh: 理论正确尺寸
+    - id: taper
+      label_zh: 锥度
+    - id: slope
+      label_zh: 斜度
+    - id: weld_symbol
+      label_zh: 焊缝符号
+    - id: eqs
+      label_zh: 均布
+    - id: center_hole
+      label_zh: 中心孔符号
+    - id: datum
+      label_zh: 基准
+    - id: unclassified
+      label_zh: 未分类
+
+types:
+  - id: RuleStoreMeta
+    label_zh: 规则库元信息
+    fields:
+      - name: store_version
+        type: integer
+        required: true
+        note: 持久化格式版本（当前为 2）
+      - name: rule_model_version
+        type: string
+        required: true
+        note: 本文件 meta.version
+      - name: audit_schema_version
+        type: string
+        required: false
+        note: 绑定的 drawing_audit_parameter_schema 版本（编辑器绘图区）
+      - name: updated_at
+        type: string
+        required: true
+        note: ISO8601
+      - name: rule_count
+        type: integer
+        required: true
+        note: 未软删规则条数
+
+  - id: Rule
+    label_zh: 规则（父类）
+    desc: 所有规则的公共身份与调度字段；review_area 表示审查的具体图纸区域。
+    fields:
+      - name: id
+        type: string
+        required: true
+        note: 规则唯一标识；创建时生成，删除后仍保留供历史报告引用
+      - name: rule_category
+        type: enum.rule_category
+        required: true
+        note: 录入与审核路线：natural_language（自然语言+模型审核）或 structured（结构化+可解释性代码审核）
+      - name: name
+        type: string
+        required: true
+        note: 规则名称；列表与报告中展示用
+      - name: review_area
+        type: enum.review_area
+        required: true
+        note: 审查图纸区域枚举 id：title_block / bom / revisions / technical_requirements / additional_block / drawing_area
+      - name: drawing_formats
+        type: string[]
+        required: true
+        note: 适用图纸格式，如 PDF、DWG、PRT；至少一项
+      - name: rule_source
+        type: enum.rule_source
+        required: true
+        note: 规则来源：国标/行标/企标/个人经验/标准管理
+      - name: severity
+        type: enum.severity
+        required: true
+        note: 违规严重度：ERROR（错误）/ WARNING（警告）/ INFO（建议）
+      - name: modification_suggestion
+        type: string
+        required: false
+        note: 审核未通过时在报告中固定显示的修改建议
+      - name: enabled
+        type: boolean
+        required: true
+        default: true
+        note: 是否启用；false 时不参与新任务审核，记录仍保留
+      - name: created_at
+        type: string
+        required: true
+        note: 创建时间，ISO8601 字符串（如 2026-07-07T08:00:00+00:00）
+      - name: updated_at
+        type: string
+        required: false
+        note: 最后更新时间，ISO8601 字符串
+      - name: deleted_at
+        type: string
+        required: false
+        note: 软删除时间，ISO8601；非空表示已删除，历史报告仍可引用
+      - name: rule_model_version
+        type: string
+        required: false
+        note: 创建时绑定的 rule_data_model.yaml 版本，便于后续规则迁移
+      - name: payload
+        type: object
+        required: true
+        note: JSON 对象；规则体，具体字段见 NaturalLanguageRule 或 StructuredRule（由 rule_category 决定）
+
+  - id: NaturalLanguageRule
+    label_zh: 自然语言规则（子类 A）
+    rule_category: natural_language
+    desc: >
+      自然语言录入规则的规则体；VLM/LLM 由父类 review_area 推导，不在此重复维护。
+    fields:
+      - name: dimensionType
+        type: enum.dimension_type
+        required: false
+        note: 仅 review_area=绘图区 时使用；尺寸标注类型 enum id（与 StructuredDrawingCondition.dimensionType 同命名空间）
+      - name: audit_prompt
+        type: string
+        required: true
+        note: 自然语言审核描述；作为 LLM/VLM 的主要审核指令
+      - name: few_shot_examples
+        type: FewShotExamples
+        required: false
+        note: Few-shot 样例图；含 reference（参考）、positive（正例）、negative（负例）
+
+  - id: FewShotExamples
+    fields:
+      - name: reference
+        type: FewShotExample[]
+        required: false
+        note: 参考图
+      - name: positive
+        type: FewShotExample[]
+        required: false
+        note: 正例图
+      - name: negative
+        type: FewShotExample[]
+        required: false
+        note: 反例图
+
+  - id: FewShotExample
+    fields:
+      - name: img_path
+        type: string
+        required: true
+        note: 示例图片保存路径
+      - name: description
+        type: string
+        required: false
+        note: 示例图描述
+
+  - id: StructuredRule
+    label_zh: 结构化规则（子类 B）
+    rule_category: structured
+    desc: >
+      结构化录入的规则体；由确定性代码审核执行。
+    fields:
+      - name: conditions
+        type: StructuredCondition[]
+        required: true
+        note: 结构化条件列表；绘图区为尺寸条件，文本区为字段条件（待建）；当前 demo 通常为 1 条
+
+  - id: StructuredDrawingCondition
+    label_zh: 结构化条件 · 绘图区
+    when_review_area: drawing_area
+    fields:
+      - name: schema_version
+        type: integer
+        required: true
+        default: 1
+      - name: dimensionType
+        type: enum.dimension_type
+        required: true
+        note: 尺寸标注类型 enum id
+      - name: annotationType
+        type: AnnotationType
+        required: false
+      - name: auditItem
+        type: AuditItem
+        required: true
+      - name: operator
+        type: Operator
+        required: true
+      - name: value
+        type: RuleValue
+        required: false
+      - name: valueLabels
+        type: string[]
+        required: false
+      - name: valueConstraints
+        type: ValueConstraints
+        required: false
+      - name: natural_language
+        type: string
+        required: true
+        note: 展示用，不参与审核计算
+
+  - id: StructuredTextAreaCondition
+    label_zh: 结构化条件 · 文本区
+    when_review_area: text
+    fields:
+      - name: schema_version
+        type: integer
+        required: true
+        default: 1
+      - name: property
+        type: string
+        required: true
+        note: 字段/列名
+      - name: operator
+        type: string
+        required: true
+      - name: param_desc
+        type: string
+        required: false
+      - name: value
+        type: string
+        required: false
+      - name: natural_language
+        type: string
+        required: false
+
+  - id: Ref
+    fields:
+      - name: id
+        type: string
+        required: true
+      - name: label_zh
+        type: string
+        required: true
+
+  - id: AnnotationType
+    fields:
+      - name: id
+        type: string
+        required: true
+      - name: label_zh
+        type: string
+        required: true
+      - name: value
+        type: string
+        required: true
+
+  - id: AuditItem
+    fields:
+      - name: id
+        type: string
+        required: true
+      - name: label_zh
+        type: string
+        required: true
+      - name: kind
+        type: string
+        required: true
+        note: 参数节点类型 field | enum_value，非区域 kind
+      - name: level
+        type: integer
+        required: true
+      - name: type
+        type: string
+        required: true
+
+  - id: Operator
+    fields:
+      - name: id
+        type: string
+        required: true
+      - name: label_zh
+        type: string
+        required: true
+
+  - id: ValueConstraints
+    fields:
+      - name: type
+        type: string
+        required: true
+      - name: allowNegative
+        type: boolean
+        required: true
+      - name: min
+        type: number
+        required: false
+      - name: max
+        type: number
+        required: false
+      - name: step
+        type: string
+        required: false
+
+
+invariants:
+  - 文本区/绘图区仅由父类 review_area 枚举表达；不在 payload 重复维护。
+  - 审核路由见 routing 表：natural_language+文本区→LLM，natural_language+绘图区→VLM，structured+文本区→代码文本，structured+绘图区→代码尺寸。
+  - rule_category 决定 payload 顶层形态（NaturalLanguageRule / StructuredRule）。
+  - 软删除：设置 deleted_at，列表与审核任务默认排除；按 id 可读。
+  - 结构化条件仅由 rule_category=structured 的 payload.conditions 表达；NL 规则不再维护 audit_conditions。
+  - VLM 批大小等推理参数属于任务/引擎运行时配置，不属于规则 payload。
+  - 兼容：加载时剥离 NL payload 上的 legacy audit_conditions、target_area_or_class；旧扁平 JSON 自动迁移。
+
+examples:
+  structured_rule:
+    id: rule_example_structured
+    rule_category: structured
+    name: 同轴度公差带直径
+    review_area: drawing_area
+    drawing_formats: [PDF]
+    rule_source: industry_standard
+    severity: WARNING
+    modification_suggestion: 请调整公差带直径
+    enabled: true
+    created_at: "2026-07-07T08:00:00+00:00"
+    payload:
+      conditions:
+        - schema_version: 1
+          dimensionType: geometric_tolerance
+          annotationType:
+            id: tolerance_feature_concentricity
+            label_zh: 同轴度
+            value: concentricity
+          auditItem:
+            id: tolerance_zone_diameter
+            label_zh: 公差带直径
+            kind: field
+            level: 2
+            type: float
+          operator:
+            id: lt
+            label_zh: 小于
+          value: 1
+          natural_language: 绘图区的形位公差，标注类型为同轴度时，公差带直径 小于 1
+
+  natural_language_rule:
+    id: rule_example_nl
+    rule_category: natural_language
+    name: 标题栏图号检查
+    review_area: title_block
+    drawing_formats: [PDF, DWG]
+    rule_source: enterprise_standard
+    severity: ERROR
+    modification_suggestion: 请补充图号
+    enabled: true
+    created_at: "2026-07-07T08:00:00+00:00"
+    payload:
+      audit_prompt: 检查标题栏图号是否存在且非空
+      few_shot_examples:
+        reference: []
+        positive: []
+        negative: []
+
+  natural_language_drawing_rule:
+    id: rule_example_nl_drawing
+    rule_category: natural_language
+    name: 形位公差检查
+    review_area: drawing_area
+    drawing_formats: [PDF]
+    rule_source: industry_standard
+    severity: WARNING
+    enabled: true
+    created_at: "2026-07-07T08:00:00+00:00"
+    payload:
+      dimensionType: geometric_tolerance
+      audit_prompt: 检查形位公差标注是否完整
+      few_shot_examples:
+        reference: []
+        positive: []
+        negative: []

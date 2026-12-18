@@ -1,0 +1,22 @@
+# 复制为 login.local.yaml（已 gitignore）。仅在打开登录时填写真实库连接。
+# 出厂默认 login.yaml 中 login.enabled=false，无需本文件。
+
+# --- SQL Server 示例 ---
+# database:
+#   type: SQLSERVER
+#   connection_string: "server=<客户库IP>;database=<库名>;uid=<用户>;pwd=<密码>;"
+#   timeout: 15
+#   # odbc_driver: "ODBC Driver 17 for SQL Server"
+
+# --- Oracle 示例（Easy Connect；user/password/dsn 也可拆开写）---
+database:
+  type: ORACLE
+  user: "<库用户>"
+  password: "<库密码>"
+  dsn: "<host>:1521/<service_name>"
+  # 或一整段：connection_string: "Data Source=<host>:1521/<sid>;User Id=<用户>;Password=<密码>;"
+  timeout: 15
+
+login:
+  enabled: true
+  check_license: false

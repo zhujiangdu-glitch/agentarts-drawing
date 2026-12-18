@@ -1,0 +1,74 @@
+# Docker Compose：review-gateway 专用（同机多容器网络）
+# 未写出的键（如 ui / nl_overlap）继承 _include 的 review-gateway.yaml；
+# 现场要改开关时在本文件追加同名段即可覆盖，不必改镜像内主配置。
+_include: ../../pipeline_all/config/review-gateway.yaml
+
+# ---------- 现场可选：规则录入三件套（默认继承主配置均为 true）----------
+# 取消注释并改 false 后：recreate gateway gateway-worker，浏览器强刷即可
+# ui:
+#   nl_rule_preflight_to_structured_enabled: false   # 关「规则预检→结构化」
+#   nl_rule_smart_validate_enabled: false            # 关「智能理解」门禁
+# nl_overlap:
+#   semantic_enabled: false                          # 关 LLM 语义冲突/重复（字面检测仍可能提示）
+
+queue:
+  redis_url: redis://redis:6379/1
+  # 与 compose gateway-worker.mem_limit 联动：N 个进程共享同一容器配额
+  # 默认 2（分轨审核）；若改为 3，请同步提高 GATEWAY_WORKER_MEM_LIMIT
+  worker_processes: 2
+  max_jobs: 1
+
+parse:
+  text_extract_service:
+    enabled: true
+    base_url: http://text-extract:8070
+    timeout_sec: 900
+  dimension_service:
+    enabled: true
+    base_url: http://dimension:8068
+    timeout_sec: 900
+    save_artifacts: true
+  orientation_service:
+    enabled: true
+    base_url: http://orientation:8069
+    timeout_sec: 180
+    call_mode: path
+  # 旁路解密：默认关。蜂巢开启时改 enabled=true，URL 用宿主机（勿 127.0.0.1）
+  # 标准管理 / 配置管理另见 standard.docker.yaml、config-schema.docker.yaml（须同步开启）
+  file_crypto:
+    enabled: false
+    base_url: http://host.docker.internal:18074
+    timeout_sec: 120
+    keep_ciphertext: true
+    plaintext_subdir: plain
+  # CAD 源图纸专机（现场必改；勿用仓库默认研发 IP）。详见 DELIVERY_HANDOFF §3.2⑦
+  cad_parse_service:
+    enabled: true
+    base_url: http://127.0.0.1:18761          # 改成现场 DWG 专机
+    prt_base_url: http://127.0.0.1:18762      # 改成现场 PRT 专机
+    timeout_sec: 900
+    poll_interval_sec: 2.0
+    api_prefix: /api/v1
+    api_style: deployed
+
+audit:
+  audit_model_service:
+    enabled: true
+    base_url: http://audit-model:8071
+    timeout_sec: 900
+  audit_engine_service:
+    enabled: true
+    base_url: http://audit-engine:8075
+    timeout_sec: 300
+
+template_config:
+  config_schema_service:
+    enabled: true
+    base_url: http://config-schema:8072
+    timeout_sec: 300
+
+standards:
+  standard_service:
+    enabled: true
+    base_url: http://standard:8073
+    timeout_sec: 900

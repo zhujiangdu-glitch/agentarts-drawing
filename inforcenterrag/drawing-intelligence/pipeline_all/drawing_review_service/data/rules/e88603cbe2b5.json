@@ -1,0 +1,45 @@
+{
+  "rule_id": "e88603cbe2b5",
+  "name": "平行度判定",
+  "rule_category": "natural_language",
+  "review_area": "drawing_area",
+  "text_audit_grain": "area",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-07-13T07:42:02+00:00",
+  "package_id": "3512419be5f7",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "updated_at": "2026-07-30T07:52:53+00:00",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "geometric_tolerance",
+  "audit_prompt": "当平行度标注的框格等于 3 时判对，否则判错；",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/e88603cbe2b5/positive/img_v3_0213j_bf176fd9-47bb-4a50-996b-62ba3517942g.jpg",
+        "description": "平行度标注的框格等于3，这是平行度标注的框格等于3的正例样式"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/e88603cbe2b5/negative/img_v3_0213j_c005dda5-57d8-4fe7-94d1-b930f3dcfe2g.jpg",
+        "description": "平行度标注的框格等于2，这是平行度标注的框格等于3的反例样式"
+      }
+    ]
+  },
+  "annotation_type": {
+    "id": "tolerance_feature_parallelism",
+    "label_zh": "平行度",
+    "value": "parallelism",
+    "parentField": "tolerance_feature"
+  },
+  "package_ids": [
+    "3512419be5f7"
+  ]
+}

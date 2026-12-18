@@ -1,0 +1,742 @@
+# 尺寸识别 pipeline 配置文件
+# 可通过环境变量 PIPELINE_CONFIG 指定其它 yaml 路径
+# 说明：参数按「任务」划分；行末 # 为该项说明
+#
+# base_dir：省略则使用本包目录（pipeline_all/dimension_service/），
+# 权重 / 日志 / output 相对此目录解析。勿硬编码其它机器绝对路径。
+#
+# 本机 VLM 端点/Token：写在同目录 vlm.local.yaml（gitignore）。
+# 由中央入口 dimension-service.yaml 在 default 之后 _include，后加载覆盖本文件（同 shared.local）。
+
+# ---------- HTTP 服务（scripts/run_server.sh / python -m dimension_service.serve） ----------
+server:
+  host: 0.0.0.0
+  port: 8068
+
+# ---------- 运行入口（CLI __main__ 默认使用 run 段；本地调试时再填） ----------
+run:
+  image_path: ""
+  out_dir: ""
+
+# ---------- PDF 转图（API 接收 PDF 时使用） ----------
+pdf:
+  dpi: 150  # 目标 DPI；超大页按 max_* 自动降低
+  min_dpi: 96  # 质量参考下限；安全 cap 优先，低于此值会 warning
+  max_long_side_px: 14000  # 栅格图长边像素上限（与 DWG 文本轨对齐）
+  max_total_pixels: 100000000  # 总像素上限，控制内存与 symbol 滑窗块数
+
+# ---------- 日志（CLI / API 共用） ----------
+logging:
+  level: INFO  # 写入文件的级别：DEBUG / INFO / WARNING / ERROR
+  dir: logs  # 相对 base_dir；也可用环境变量 DIMENSION_SERVICE_LOG_DIR
+  file: dimension_service.log
+  max_bytes: 10485760  # 单文件 10MB，超出后滚动
+  backup_count: 5  # 保留的历史文件个数
+  console: true  # 是否同时输出到控制台
+  console_level: INFO  # 控制台级别；CLI 未加 -v 时会临时提高到 WARNING
+
+# ---------- layout / symbol 模型 API 专用日志（/v1/layout/*、/v1/symbol/*） ----------
+model_api_logging:
+  enabled: true
+  dir: logs  # 相对 base_dir；也可用环境变量 DIMENSION_MODEL_API_LOG_DIR
+  file: layout_symbol_api.log
+  level: INFO
+  max_bytes: 10485760
+  backup_count: 5
+
+# ---------- DWG / PRT 绘图区标注消费专用日志 ----------
+drawing_parse_logging:
+  enabled: true
+  dir: logs  # 相对 base_dir；也可用环境变量 DIMENSION_DRAWING_PARSE_LOG_DIR
+  dwg_file: dwg_drawing_parse.log
+  prt_file: prt_drawing_parse.log
+  level: INFO
+  max_bytes: 10485760
+  backup_count: 5
+
+# ---------- DWG 源图纸标注消费（/v1/dwg-drawing/*） ----------
+dwg_drawing:
+  raster:
+    dpi: 150  # 目标 DPI；超大页按 max_* 自动降低 effective DPI
+    min_dpi: 96
+    max_long_side_px: 14000
+    max_total_pixels: 100000000
+  filter:
+    max_bbox_area_ratio: 0.45  # bbox 面积 / 当页图面积 > 此值则丢弃（水印/整页块）
+  layout:
+    conf: 0.5
+    drawing_class: drawing
+    drawing_keep_min_cover: 0.8  # 标注落在绘图区内面积 / 标注面积 ≥ 此值才保留
+  symbol:
+    conf: 0.25
+    slice_enabled: true
+    source_in_symbol_ratio: 0.9  # 源框面积落入 symbol 框的比例 ≥ 此值视为匹配（打散公差场景）
+    source_symbol_iou_ratio: 0.0  # IoU ≥ 此值也视为匹配；0=禁用（CAD/检测框尺寸接近时用）
+    matched_bbox_source: yolo  # 匹配成功保留坐标：cad | yolo
+    matched_text_source: cad  # 匹配成功保留文本：cad | vlm
+    keep_symbol_only: false  # false=丢弃无匹配源框的 symbol；true=保留并走 VLM 识别
+    drop_unmatched_cad_types: []  # 未匹配的源框：列表内类型丢弃；含 * 表示全部丢弃；空=全部保留
+    trust_cad_types:  # CAD 类型在此集合内时信任 CAD 框、丢弃 symbol 合并
+      # 设置原则：以下类型的CAD框，通常不会是打散后的产物，打散后的产物常为尺寸数字
+      - roughness
+      - dimension
+      - gdt
+      - reference_dim
+      - ted
+      - weld_symbol
+      - datum
+  classify:
+    filter_unclassified: true  # 丢弃仅命中 unclassified 的条目
+  conflict_vlm:
+    enabled: true  # 多 CAD→1 symbol 冲突时走 VLM
+    discard_symbol_fallback: false  # true=VLM 无效且无 CAD 匹配时丢弃 YOLO 框（不回退 label）
+    force_yolo_classes: []  # 指定 YOLO 类别必须走 VLM（1:1 也触发；不受 enabled 限制）
+  visualization:
+    save_bbox: true  # 版面/特殊标注检测框可视化落盘（page_001/layout_bbox.png 等）
+    layout_bbox_name: layout_bbox.png
+    symbol_bbox_name: symbol_bbox.png
+  ocr:
+    enabled: false  # DWG 默认不启用 OCR 补充
+
+# ---------- PRT 源图纸标注消费（/v1/prt-drawing/*） ----------
+prt_drawing:
+  raster:
+    dpi: 150  # 目标 DPI；超大页按 max_* 自动降低 effective DPI
+    min_dpi: 96
+    max_long_side_px: 14000
+    max_total_pixels: 100000000
+  filter:
+    max_bbox_area_ratio: 0.45  # bbox 面积 / 当页图面积 > 此值则丢弃（水印/整页块）
+  layout:
+    conf: 0.5
+    drawing_class: drawing
+    drawing_keep_min_cover: 0.8  # 标注落在绘图区内面积 / 标注面积 ≥ 此值才保留
+  symbol:
+    conf: 0.25
+    slice_enabled: true
+    source_in_symbol_ratio: 0.9  # 源框面积落入 symbol 框的比例 ≥ 此值视为匹配（打散公差场景）
+    source_symbol_iou_ratio: 0.55  # IoU ≥ 此值也视为匹配（粗糙度等同尺寸框）
+    matched_bbox_source: cad  # 匹配成功保留 CAD 紧框
+    matched_text_source: cad  # 匹配成功保留 CAD 文本（Ra1.6 等）
+    keep_symbol_only: true  # false=丢弃无匹配源框的 symbol；true=保留并走 VLM 识别
+    drop_unmatched_cad_types:  # 未匹配的指定类型源框丢弃（其余类型仍保留；* = 全部丢弃）
+      - section_view
+      - detail_view
+    trust_cad_types:  # CAD 类型在此集合内时信任 CAD 框、丢弃 symbol 合并
+      # 设置原则：以下类型的CAD框，通常不会是打散后的产物，打散后的产物常为尺寸数字
+      - roughness
+      - dimension
+      - gdt
+      - reference_dim
+      - ted
+      - weld_symbol
+      - datum
+  classify:
+    filter_unclassified: true  # 丢弃仅命中 unclassified 的条目
+  conflict_vlm:
+    enabled: true  # 多 CAD→1 symbol 冲突时走 VLM
+    discard_symbol_fallback: true  # VLM 无效且无 CAD 匹配时丢弃 YOLO 框，留给 OCR 补充
+    force_yolo_classes: []  # 指定 YOLO 类别必须走 VLM（1:1 也触发；不受 enabled 限制）
+  visualization:
+    save_bbox: true
+    layout_bbox_name: layout_bbox.png
+    symbol_bbox_name: symbol_bbox.png
+  ocr:
+    enabled: true  # PRT 启用 OCR 补充（drawing 区 masked 图）
+    input: masked
+    overlap:
+      ocr_ratio: 0.5   # 复用 merge 段默认；交集/OCR 面积
+      yolo_ratio: 0.5  # 交集/参照框面积
+
+# ---------- 版面检测（Paddle RT-DETR：区域划分、涂白、ROI） ----------
+# 权重：ai-model-service/model_weights/registry.yaml；本进程 inference=http
+# inference=http：调 AI 模型服务（本进程不再加载 GPU）
+layout_detection:
+  model_id: layout_rtdetr  # 见 ai-model-service/model_weights/registry.yaml
+  inference: http  # 调 AI 模型服务；URL 见 shared.yaml AI_MODEL_SERVICE_URL
+  api_mode: upload  # 算力仓默认关闭 path
+  timeout_sec: 180
+  # model_version: v5     # 可选：钉死版本；默认用 registry.active
+  # weights: ...          # 遗留：显式路径（仅调试；有 model_id 时忽略）
+  conf: 0.5  # 版面框推理置信度阈值（低于此值的框丢弃）
+  infer_imgsz: 1280  # 推理时 letterbox 边长（像素）
+  precision: fp16  # mixed：backbone/neck FP32，transformer/head O1 FP16；fp32 关闭 AMP
+  roi_classes:  # 检出时仅保留这些版面类别并集，其余涂白
+    - drawing  # 默认只保留主绘图区
+  mask_classes:  # 未检出 roi_classes 时，将这些类别框内涂白（框外保留给 OCR/YOLO）
+    - note
+    - table
+    - 3d_project
+  visualization:  # 版面模块可视化（路径由 pipeline 运行时传入，见 modules/layout_detection.py）
+    save_bbox: true  # 是否保存检测框图；为 true 时 save_bbox_path 不能为空（默认绘制类别+置信度）
+    save_json: true  # 是否保存检测结果 JSON；为 true 时 save_layout_json_path 不能为空
+    line_width: 2  # 检测框线宽
+    font_size: 16  # 检测框标签字号
+
+# ---------- 模型运行时（GPU 池已迁到 AI 模型服务，以下项均为空操作） ----------
+model_runtime:
+  layout_pool_size: 3  # 已废弃
+  layout_warmup_on_startup: false
+  layout_warmup_predict: false
+  layout_warmup_parallel_workers: 0
+  symbol_resident: false
+  symbol_warmup_on_startup: false
+  symbol_warmup_predict: false
+  warmup_imgsz: 1280
+
+# ---------- 特殊符号检测 + VLM 识别（D-FINE 自带滑窗 → 裁剪 → VLM） ----------
+# 回滚 YOLO：model_id: symbol_yolo，conf 可改回 0.25
+symbol_detection_vlm:
+  detection:
+    slice:
+      enabled: true  # D-FINE 始终用模型自带滑窗；tile_size/overlap 仍生效。勿再套外层 YOLO tiled_infer
+      tile_size: 1280
+      overlap: 0.25
+    merge:
+      iou_thresh: 0.5
+      contain_thresh: 0.7
+      class_agnostic: true
+      edge_margin: 32
+      edge_weight: 0.8
+    model_id: symbol_dfine  # 见 ai-model-service/model_weights/registry.yaml
+    # model_version: v1
+    # weights: ...          # 遗留显式路径（仅调试）
+    conf: 0.5  # 检测框置信度阈值（与 D-FINE 训练/评测对齐）
+    infer_imgsz: 1280  # 推理 letterbox 边长（像素）
+    precision: fp16  # backbone FP32，encoder/decoder autocast FP16
+    visualization:  # 检测可视化（路径由 pipeline 运行时传入）
+      save_bbox: true  # 是否保存检测框图；为 true 时 save_bbox_path 不能为空（PIL 按类别分色）
+      save_json: true  # 是否保存检测结果 JSON；为 true 时 save_json_path 不能为空
+      line_width: 2  # 检测框线宽
+      font_size: 16  # 检测框标签字号
+  vlm:
+    api_base_url: https://www.autodl.art/api/v1  # VLM OpenAI 兼容接口根地址
+    model_name: Qwen3.5-397B-A17B  # 调用的多模态模型名称
+    # 本机覆盖（端点/模型/Token）：vlm.local.yaml，经 dimension-service.yaml 后加载覆盖此处
+    # 勿把真实密钥写入本文件
+    requests_per_token_per_minute: 1000  # 单 key 窗口内上限；略降以减少 429
+    rate_limit_window_sec: 60  # 单 key 限流统计窗口（秒）
+    max_workers: 16  # 并发略降，配合多 key 换钥，降低瞬时撞限流
+    
+    retry_max: 10  # 429/401/403/502/503/网络错误：换 key，最多重试次数
+    retry_backoff_sec: 5.0  # 间隔基数（秒）；与 text-extract / shared.yaml vlm.retry 对齐
+    retry_max_interval_sec: 60.0  # 单次等待上限（秒）
+    exponential_backoff: false  # false=固定间隔；true=指数退避（3→6→12…，仍受 max_interval 限制）
+    
+    timeout_sec: 120  # 单次 HTTP 请求超时（秒）
+    temperature: 0.01  # 采样温度，越低输出越稳定
+    top_p: 0.01  # nucleus 采样上限
+    max_tokens: 4096  # 单次回复最大 token 数
+    enable_thinking: false  # 是否启用模型「思考链」（部分模型支持）
+    validate_output_schema: true  # true=按 output_schema 规整并校验，失败视为「无」；false=仅解析 JSON，保留原始字段
+    # 竖长裁剪图送 VLM 前方向校正（标注文本一般宽>高；竖条切片多为旋转 90° 的标注）
+    crop_orient:
+      enabled: true  # 是否启用：h > w * tall_ratio_threshold 时顺时针旋转 90° 再编码（不改磁盘 crop）
+      tall_ratio_threshold: 1.2  # 高宽比阈值，默认 1.2 即 h > 1.2*w 时旋转
+      # 以下 YOLO class_name 不做旋转（符号/引线/方位语义依赖原图朝向）
+      skip_classes:
+        - 基准
+        - 形位公差
+        - 表面粗糙度
+        - 焊缝符号
+        - 剖视图名称
+        - 局部视图名称
+    # 按 YOLO class_name 附加参考图（任务文本 → 参考图 → 待识别切片）；其它类别暂不配置
+    prompt_reference_images:
+      孔标注:
+        - image: assets/vlm_references/reference_hole_symbols.png
+          caption: |
+            【孔特征符号对照图】请对照上图：↧ 为深度符号；⌴ 为沉孔/平底方槽；⌵ 为埋头/V 形。识别时务必与待测切片中的符号形态对齐，勿混淆。示例中的孔标注对应的raw_text为：6 x Φ 11完全贯穿 \n ⌴  Φ 18 ↧ 16。
+      焊缝符号:
+        - image: assets/vlm_references/reference_weld_symbols.png
+          caption: |
+            【图1：焊缝基础类型图例（国标 20 种）】每格上方为标准名称，格内为基准线上方标准样式。
+            待测切片位于基准线下方的基本符号，需相对图1 做上下翻转后再匹配名称。
+            名称必须且只能从下列 20 个名称中一字不差选取（无该侧合格基本符号则填 ""）：
+            卷边焊缝、I形焊缝、V形焊缝、单边V形焊缝、带钝边V形焊缝、带钝边单边V形焊缝、带钝边U形焊缝、带钝边J形焊缝、封底焊缝、角焊缝、塞焊缝或槽焊缝、点焊缝、缝焊缝、陡边V形焊缝、陡边单V形焊缝、端焊缝、堆焊缝、平面连接（钎焊）、斜面连接（钎焊）、折叠连接（钎焊）。
+    # 追加到各类 prompt 末尾的 JSON 输出格式约束
+    json_rule_footer: |
+      【最高优先级指令：先观察描述，再决定是否输出 JSON】
+      你必须分两步输出，禁止跳过第一步直接输出 JSON：
+      第一步【描述】（必填，1～3 句简洁中文）：
+        - 只写肉眼可见的内容：有哪些符号/文字/线条、大致排版（上下叠放、多行等）。
+        - 禁止推断、禁止补充图中没有的信息、禁止在这一步输出 JSON。
+        - 固定以一行开头：【描述】……
+        - 图片可能存在倾斜、旋转、水印等变形，请仔细观察。
+      第二步【结论】（三选一）：
+        A）确认属于当前目标类别（即使仅有纯图形符号而无文字）：另起一行输出合法 JSON（允许用 Markdown json 代码块包裹）。
+        B）不属于当前类别、空白、误检或严重模糊：描述后说明原因，最后一行仅输出一个字：无
+        C）除「【描述】+ JSON」或「【描述】+ 无」外，不得输出其它内容。
+      
+      【严格提取纪律】
+      1. 所见即所得：JSON 中必须且只能包含图中可见字符，严禁自行计算、推断、补充单位或添加解释。
+      2. 标注范围：只提取目标标注本体，忽略矩形切片边缘误带入的无关文字/符号；raw_text 不得拼接标注以外的内容。
+      3. 字符规范：将希腊字母或乱码统一标准化，直径统一为 "Φ"（严禁输出"⌀ ∅ 0 \Phi"），半径为 "R"。
+      4. 【全局接口规范】：所有的 JSON 根节点必须包含 `raw_text` 字段注意：仅原样输出【目标符号本体】上依附的文本！严禁把切片边缘的背景文字、中文备注、其他尺寸数值当作 raw_text 拼接入内！
+      5. 标量一般为字符串。图中未出现的结构化字段请严格填入 ""。
+    # VLM 输出 JSON 校验（键名与 YOLO class_name / prompts_by_class 一致；JSON type 见 type_must；统一 raw_text）
+    output_schema:
+      形位公差:
+        variants:
+          - id: flat
+            required_keys: [type, feature, tolerance, datum, raw_text]
+            type_must: gdt
+            string_fields: [feature, tolerance, datum, raw_text]
+            min_content_any: [feature, tolerance, datum]
+      表面粗糙度:
+        variants:
+          - id: default
+            required_keys: [type, raw_text, parameter_type, numeric_value]
+            type_must: roughness
+            string_fields: [raw_text, parameter_type, numeric_value]
+            min_content_any: [type]
+      尺寸公差:
+        variants:
+          - id: raw_text
+            required_keys: [type, raw_text]
+            type_must: dimension
+            string_fields: [raw_text]
+            min_content_any: [raw_text]
+      孔标注:
+        variants:
+          - id: raw_text
+            required_keys: [type, raw_text]
+            type_must: hole
+            string_fields: [raw_text]
+            min_content_any: [raw_text]
+          - id: nested
+            required_keys: [type, raw_text, steps]
+            type_must: hole
+            string_fields: [raw_text]
+            arrays:
+              steps:
+                min_items: 1
+                item_keys: [modifier, specification, depth]
+                item_string_fields: [modifier, specification, depth]
+            min_content_any:
+              - array: steps
+                fields: [specification, depth, modifier]
+          - id: flat
+            required_keys: [type, raw_text, qty, feature_text, depth, counterbore_text, line_text]
+            type_must: hole
+            string_fields: [raw_text, qty, feature_text, depth, counterbore_text, line_text]
+            min_content_any: [feature_text, depth, counterbore_text, raw_text]
+      剖视图名称:
+        variants:
+          - id: default
+            required_keys: [type, raw_text, name, scale]
+            type_must: section_view
+            string_fields: [raw_text, name, scale]
+            min_content_any: [name]
+      局部视图名称:
+        variants:
+          - id: default
+            required_keys: [type, raw_text, name, scale]
+            type_must: detail_view
+            string_fields: [raw_text, name, scale]
+            min_content_any: [name]
+      参考尺寸:
+        variants:
+          - id: default
+            required_keys: [type, raw_text, value]
+            type_must: reference_dim
+            string_fields: [raw_text, value]
+            min_content_any: [value]
+      理论正确尺寸:
+        variants:
+          - id: default
+            required_keys: [type, raw_text, value]
+            type_must: ted
+            string_fields: [raw_text, value]
+            min_content_any: [value]
+      焊缝符号:
+        variants:
+          - id: default
+            required_keys: [type, raw_text, basic_symbol_above, basic_symbol_below]
+            type_must: weld_symbol
+            string_fields: [raw_text, basic_symbol_above, basic_symbol_below]
+            min_content_any: [type]
+        # 阶段二 full 变体（reference_line_type / auxiliary / supplementary / weld_dimensions）待 prompt 启用后再加回 variants
+      基准:
+        variants:
+          - id: default
+            required_keys: [type, raw_text, letter, direction]
+            type_must: datum
+            string_fields: [raw_text, letter, direction]
+            min_content_any: [letter]
+      other:
+        variants:
+          - id: default
+            required_keys: [type, full_description]
+            type_must: other
+            string_fields: [full_description]
+            min_content_any: [full_description]
+    # YOLO class_name → 前置提示中的中文描述（未列出的类别直接用 class_name 原文）
+    class_name_labels:
+      gdt: 形位公差框格
+      形位公差: 形位公差框格
+      roughness: 表面粗糙度符号
+      表面粗糙度: 表面粗糙度符号
+      dimension: 带有上下标叠放的极限公差尺寸
+      尺寸公差: 带有上下标叠放的极限公差尺寸
+      hole: 多行复合孔标注
+      孔标注: 多行复合孔标注
+      section_view: 剖视图名称
+      剖视图名称: 剖视图名称
+      detail_view: 局部视图名称
+      局部视图名称: 局部视图名称
+      reference_dim: 参考尺寸
+      参考尺寸: 参考尺寸
+      ted: 理论正确尺寸
+      理论正确尺寸: 理论正确尺寸
+      weld_symbol: 焊缝符号
+      焊缝符号: 焊缝符号
+      datum: 基准符号
+      基准: 基准符号
+    # 发给 VLM 的 user 消息前缀（占位符 {class_label} {confidence:.3f}）；后接 user_prompt_separator 与 prompts_by_class
+    user_prompt_prefix: |
+      【前置提示】初步检测算法猜测该局部图可能是：「{class_label}」(置信度 {confidence:.3f})。
+      注意：初步算法可能发生误检！请你作为高级裁判，务必严格执行下方的【类别核验】。若发现不符合该类别的核心特征，请坚决否定它并输出：无
+
+      【切片范围说明】
+      本图是目标检测模型给出的矩形裁剪区域，四边可能会带入与当前标注无关的相邻文字、尺寸线、引线、视图名称或其它符号。
+      你必须：
+      1. 先判断图中哪一块才是与下方【类别核验】对应的目标标注本体；
+      2. 【描述】与 JSON（含 raw_text）仅覆盖该标注本体上的可见内容；
+      3. 严禁把裁剪边缘误带入的无关文本、数字或符号写入输出；
+      4. 若图中除目标标注外仅有无关内容，仍只输出标注本体部分；若整图均不符合目标类别则按规则输出：无。
+    user_prompt_separator: "\n\n--------------------\n\n"
+    prompts_by_class:  # 按 YOLO 类别名选择 VLM 提示词（会自动拼接 json_rule_footer）
+      形位公差: |
+        这是一张工程图局部切片，目标是提取「形位公差（几何公差）」。
+        【类别核验】：若图中没有明显的“带有网格/边框的形位公差表格框格”，属于误检，请立刻输出：无
+        【特征识别词典】：
+        你提取的 feature 必须且只能从以下 14 个标准名称中严格选择（严禁输出其他词汇）：
+        - 形状：直线度(—)、平面度(▱)、圆度(○)、圆柱度(/○/)
+        - 轮廓：线轮廓度(⌒)、面轮廓度(半圆形)
+        - 定向：平行度(//)、垂直度(⊥)、倾斜度(∠)
+        - 定位：位置度(⊕)、同轴度(◎)、对称度(≡)
+        - 跳动：圆跳动(单箭头↗)、全跳动(双箭头)
+        【防混淆警告】：
+        1. 严禁将外部的“表格网格线/边框线”当作符号的一部分！只允许识别格子正中央的几何符号！
+        2. 仔细区分 圆跳动(↗) 和 倾斜度(∠)：带有单箭头的是跳动！
+        3. 仔细区分 对称度(≡) 和 平行度(//)：三根水平横线是对称度！
+        4. 仔细区分四个包含“圆”的符号：
+          - 圆度 (○)：仅有一个纯净的单圆圈，内部及周围没有任何多余线条。
+          - 位置度 (⊕)：圆圈内部有一个“十字交叉线”（像狙击镜的十字准星）。
+          - 同轴度 (◎)：两个同心圆（一个大圆圈里面套着一个小圆圈）。
+          - 圆柱度 (/○/)：圆圈的两侧各有一条倾斜的切线（像被夹在两条斜线中间）。
+        请提取该特征项目（直接输出标准中文名）、公差带数值以及基准。
+        【原始内容 raw_text】：从左到右各格可见字符，用英文竖线 | 连接（第一格为几何符号原样，如 //、⊥、○），例如 //|0.01|A 或 ⊕|Φ0.05|A-B
+        输出格式约束：
+        {
+          "type": "gdt",
+          "raw_text": "从左到右各格可见字符原样，用英文竖线 | 连接，如 //|0.01|A 或 ⊕|Φ0.05|A-B",
+          "feature": "特征中文名",
+          "tolerance": "带有修饰符的公差值，如 Φ0.05。不需要包含其他内容，如注释说明等",
+          "datum": "基准字母，如有。多个格子中的基准，使用英文逗号分隔，单个格子中的多个基准，原样提取，如 A, B, C 或 A-B等"
+        }
+      表面粗糙度: |
+        这是一张工程图局部切片，目标是提取「表面粗糙度」。
+        【类别核验】：如图中有表面粗糙度的符号，即属于本类别。即使没有任何文字或数字，只要存在粗糙度图形符号，也必须输出 JSON！
+        【🚨抗干扰与文本提纯指令】：
+        切片中可能会带入旁边的无关背景文字。
+        1. 空间位置过滤：粗糙度的有效文本【只会】紧贴出现在 V 型槽的内部、倒三角的上方，或水平延伸线上。距离符号较远的文字绝对是干扰！
+        2. 语义白名单：粗糙度参数【通常只包含】纯数字或特定字母（如 Ra, Rz等）。
+        3. 黑名单：严禁提取任何中文加工备注！
+        输出格式约束：
+        {
+          "type": "roughness",
+          "raw_text": "仅提取属于粗糙度本体的可见文本。严禁混入任何中文或无关字符！若仅有符号无有效文本，必须填 \"\"",
+          "parameter_type": "图中的参数字母。若无字母必须填 \"\"",
+          "numeric_value": "粗糙度数值。若仅有纯符号，必须填 \"\""
+        }
+        【特赦指令】：允许输出除 type 外全为 "" 的 JSON（这代表图纸本身采用了默认粗糙度画法），绝对不要因此输出“无”。
+      尺寸公差: |
+        这是一张工程图局部切片，目标是提取「带有上下标排版的尺寸与公差」。
+        【类别核验】：若图中仅仅是普通的单行文本（如单行的 "10 ±0.1" 或纯基本尺寸），而没有呈“上下物理叠放”的数据（数值偏差或分数形式的配合代号），属于误检，请立刻输出：无
+        图中一定包含基本数值，以及在物理空间上呈“上下叠放”的上偏差和下偏差，或者上下叠放的分数形式的配合代号。由于标注不规范，可能存在下偏差和基准数字大小接近的情况，请照常分析。
+        【原始内容 raw_text】：
+        1. 数字、符号、括号、配合代号字母等必须原样提取，严禁自行计算、推断或补充单位。
+        2. 基础尺寸、字母、前缀必须使用纯文本，直径严格输出中文符号 "Φ"，严禁写成 "\Phi" 或使用 "\text{}" 包裹。
+        3. 仅仅允许在【物理排版发生叠放】的地方使用局部 LaTeX 标记：
+           - 数字的上下偏差用 ^{...}_{...} 表示。上下偏差的正负号必须原样提取，不得自行添加或删除；
+           - 带有中心横线的分数配合代号使用 \frac{...}{...} 表示。
+           - 除此之外的其他内容，严禁使用 LaTeX 语法。
+        4. 【🚨外围大括号指令】：如果工程图上有一对大括号 `()` 整体包裹了上下叠放的公差，在 raw_text 中，括号必须放在叠放标记的外面！即 `(^{上偏差}_{下偏差})`。绝不允许将其切碎塞进上下标内部！
+        5. 单行对称公差可保留 `±` 写法（如 `26±0.1`）；单行配合代号直接连写在基本尺寸后（如 `Φ50H7`、`50H7/g6`）。
+        示例：Φ 30.80m6^{+0.05}_{-0.08}；Φ300f7(^{-0.056}_{-0.108})；分数配合如 Φ 100\frac{H3}{k4}；对称如 26±0.1
+        输出格式约束：
+        {
+          "type": "dimension",
+          "raw_text": "纯文本。仅允许在叠放处使用 ^{...}_{...} 或 \\frac{}{} 表达，整体括号必须放在外部！严禁对前缀 Φ、普通字母、括号等使用任何 LaTeX 转义！"
+        }
+      孔标注: |
+        这是一张工程图局部切片，目标是提取「复合孔类标注」。
+        【类别核验】：若包含⌴ ⌵ ↧ Φ M 等符号，或者thru、孔、贯穿、锪、深等文字，说明是孔标注。
+        孔特征可能分多行排布（代表不同的加工阶梯或工序）。
+        【🚨防幻觉与符号提取铁律】：
+        1. 工程图纸分为两派：有些图纸使用“纯图形符号”（如 ⌴、⌵、↧），有些图纸则直接写“中文”（如 沉孔、埋头孔、深）。
+        2. 【绝对忠于原图】：图里画的是符号，就提取符号；图里写的是汉字，就提取汉字！
+        3. 严禁翻译与脑补：绝不允许将图中的汉字“翻译”成图形符号！绝不允许无中生有地添加图中未画出的符号！
+        4. 本说明后提供的【孔特征符号对照图】仅供你遇到“不认识的图形符号”时作为字典参考，不代表所有图纸都会画这些符号。
+        【重要符号说明】：本说明后将提供孔特征符号对照图（↧ ⌴ ⌵），请对照后再识别最后一张「待测切片」。注意区分 ↧、⌵、⌴，不要混淆。，不要把“沉孔”等文字翻译成符号，原样提取标注本身的内容。
+        【排版与LaTeX指令】：必须严格按照从上到下的物理行逐行转写原文，多行之间用 \\n 分隔。若图中存在“上下叠放”的公差数值或配合代号，都必须使用 LaTeX 语法表达，如 ^{+0.01}_{0} 或 \frac{H7}{k6}。其他多行排列的内容，严禁使用LaTeX语法。
+        【抗干扰说明】：
+        1. 切片中可能包含尺寸线、中心线等几何线条干扰，请勿将其误认为文字或特殊符号（如不要把直线认成“一”或“/”或“⌵”，不要把三角形识别为“⌵”等符号）。
+        2. 切片中可能包含孔标注外的文字干扰，请勿把噪声文字识别为孔标注的一部分。
+        3. 切片中可能有被截断的文字，请勿猜测其完整内容，被截断的文字请勿输出。
+        输出格式约束：
+        {
+          "type": "hole",
+          "raw_text": "按物理排版输出完整原始文字（含 ⌴ ⌵ ↧ Φ M 等），多行用 \\n 换行。叠放公差必须保留 LaTeX 格式"
+        }
+      剖视图名称: |
+        这是一张工程图局部切片，目标是提取「剖视图名称」。
+        【类别核验】：若图中没有表示剖切名称的字样（如 "A-A", "剖面 B-B"，或其他大写字母和横杠的组合），属于误检，请立刻输出：无
+        请提取剖视图的名称以及可能存在的缩放比例。
+        输出格式约束：
+        {"type":"section_view", "raw_text":"提取完整的原始文本，如 剖面 A-A 1:2，多行用 \\n 换行", "name":"如 A-A，只保留核心字母和横杠", "scale":"如图中附带了如 1:2，则提取，无则填 \"\""}
+      局部视图名称: |
+        这是一张工程图局部切片，目标是提取「局部视图名称」。
+        【类别核验】：局部视图名称一般包含名称和比例，也可能仅包含其中之一。
+        请提取局部视图的名称及缩放比例。
+        输出格式约束：
+        {"type":"detail_view", "raw_text":"提取完整的原始文本，如 I 4:1，多行用 \\n 换行", "name":"如 I 或 A，只提取核心字母或罗马数字", "scale":"提取比例数值，如 4:1，无则填 \"\""}
+      参考尺寸: |
+        这是一张工程图局部切片，目标是提取「参考尺寸」。
+        【类别核验】：若图中尺寸没有被“小括号 ()”包裹，绝对不是参考尺寸，属于误检，请立刻输出：无
+        请保留原样输出，并单独剥离出核心数值。
+        输出格式约束：
+        输出格式约束：
+        {
+          "type": "reference_dim", 
+          "raw_text": "原样提取包含前缀在内的完整文本，如 2x(50.5)", 
+          "value": "仅提取括号内部的核心数字，如 50.5"
+        }
+      理论正确尺寸: |
+        这是一张工程图局部切片，目标是提取「理论正确尺寸」。
+        【类别核验】：若图中尺寸没有被明确的“实线矩形方框”包裹，绝对不是理论正确尺寸，属于误检，请立刻输出：无
+        输出格式约束：
+        {
+          "type": "ted", 
+          "raw_text": "原样提取包含前缀在内的完整文本", 
+          "value": "仅提取方框内部的核心数字，如 30"
+        }
+      焊缝符号: |
+        这是一张工程图局部切片，包含「焊缝符号」。目标是提取水平基准线上下两侧的基本符号类型（第一阶段：basic_symbol_above / basic_symbol_below）。
+
+        【类别核验】
+        1. 若图中可见「焊缝符号组」的水平基准实线（常伴随引线、尾缀箭头/圆点、焊接尺寸代号或处数文字），即属于本类别，必须输出 JSON，禁止输出：无。
+        2. 仅当整图无任何水平基准实线、且无任何可辨认的基本符号图形时，才允许输出：无。
+        3. 切片四边可能带入无关尺寸/文字；只识别与【主基准实线】组成标注本体的那一组符号，边缘噪声写入 raw_text 或直接忽略，不得因此拒识。
+
+        【切片形态与干扰】
+        - 小切片（符号仅占数十像素）：三角形/矩形仍有效，勿因分辨率低输出「无」。
+        - 常混入尺寸数字、处数文字或焊接尺寸代号：只进 raw_text，不得当作基本符号类型。
+        - 基准实线下方平行的短虚线/点划线是【其他侧标记或辅助线】，不是第二条基准线，也不是基本符号。
+        - 基准线左/右端箭头、斜引线、实心圆点、折线尾缀：属于引线/尾缀，不是 basic_symbol_*。
+        - 同一水平行可能出现多个图形（矩形+数字+三角形）：按侧别各选【最贴基准线、形态最完整】的一个基本符号，其余忽略。
+        - 常见组合「矩形 + 尺寸文字 + 直角三角形」：若直角三角形【直接贴靠】基准线，则该侧 basic_symbol 取三角形类型（多为角焊缝）；未贴线的开口矩形通常是辅助/场焊标记，不要优先选矩形。
+
+        【空间判定（最高优先级，先于形态匹配）】
+        1. 只有「基本符号整体位于基准线同一侧、且符号本身不穿过基准线」的图形，才可填入 basic_symbol_above / basic_symbol_below。
+           允许符号贴靠、紧邻基准线（如三角形直角边/底边落在基准线上）。
+        2. 以下不是基本符号，对应侧填 ""：
+           · 辅助符号、补充符号、焊接方法代号、引线上的文字；
+           · 仅出现在端点/尾缀的三角或折线；
+           · 基准线下方虚线上的重复标记（不是下方基本符号）。
+        3. 【跨骑/双侧符号的处理】
+           · 若基准线【上方和下方】各有一个独立的基本符号：必须分别识别，两侧都填入，禁止只填一侧。
+           · 若整体像尖角/Chevron 形但可拆成上下两个独立符号：分别填入 above/below，禁止输出「无」。
+           · 若基准线下方仅有平行虚线、没有任何下方基本符号图形：basic_symbol_below 填 ""（虚线不是符号）。
+        4. 下方镜像：图1 图例为标准朝向（以上方展示）。位于基准线【下方】的基本符号，相对图1 做【上下翻转】后再匹配；禁止把下方翻转后的形态误当成上方符号。
+        5. 基准线识别：先找【与基本符号贴靠的主水平实线】。图框线、尺寸界线、剖面线不是基准线。
+
+        【查字典指令】
+        1. 对照【图1：焊缝基础类型图例】在 20 种国标基本类型中做形态匹配；名称一字不差。
+        2. 符号整体在上方 → basic_symbol_above；在下方（翻转后比对）→ basic_symbol_below；该侧无合格基本符号 → ""。
+        3. 单侧至多 1 个基本符号。
+        4. 第一阶段只做基本类型；辅助/补充/尺寸可写入 raw_text，不要据此推断 basic_symbol_*。
+
+        【高频易混 · 判定顺序（先看结构，再看填充）】
+        对同侧候选符号，按以下顺序决策，禁止默认填角焊缝：
+
+        Step 1 · 线型结构（最高优先级）
+        - 若符号由【一条竖线 + 一条斜线】组成（K 形/「|＼」开放轮廓，线条未必封闭填充）→ 单边V形焊缝。
+          含：基准线上下各一 K 形，或仅 above 有 K 形且 below 仅虚线。
+        - 若符号为【两条平行竖线】在基准线上或穿过基准线（| |，无斜边）→ I形焊缝。
+        - 若符号为【两条斜线】在基准线上方/下方形成对称 V 字（无竖线）→ V形焊缝。
+
+        Step 2 · 实心/贴线三角形
+        - 若为【实心直角三角形】且【一条直角边】整边贴靠基准线、顶点远离基准线 → 角焊缝。
+        - 小切片：上方仅有贴线实心三角、下方空白 → 角焊缝 / ""。
+        - 低分辨率下三角形似线框但可见填充或封闭轮廓 → 仍判角焊缝，不得判单边V形焊缝。
+
+        Step 3 · 仅上方有符号 + 下方仅有虚线（无 below 图形）
+        - 若 Step 1 已判为 K 形（竖线+斜线）或描述为「垂直线和斜线组成」→ 单边V形焊缝（工程图常见：虚线表示另一侧，above 为单边V）。
+        - 若 Step 2 已判为实心直角三角贴线 → 角焊缝。
+        - 禁止因「有三角形」就一律判角焊缝；必须先检查是 K 形线组合还是实心三角。
+
+        Step 4 · 其他
+        - 塞焊缝或槽焊缝：矩形块【整边贴靠】基准线；同行未贴线的开口矩形优先忽略（见上文）。
+        - 点焊缝：圆点/圆圈在基准线附近，非三角形。
+
+        【角焊缝 vs 单边V形 · 自检问句】
+        1) 能清楚看到「竖线+斜线」两条线吗？→ 是则单边V，不是实心角焊缝。
+        2) 是实心直角三角且直角边贴线吗？→ 是则角焊缝。
+        3) 仅 above 有符号、below 只有虚线吗？→ K 形选单边V，实心三角选角焊缝。
+
+        【basic_symbol_below 纪律】
+        1. 基准线下方【可见】独立基本符号（三角/K 形/矩形/I 形等）→ 必须填入 below，禁止漏填。
+        2. 若下方仅有平行虚线、无任何符号图形 → below 填 ""。
+        3. 禁止把虚线、尾缀箭头、下方尺寸数字当作 below 基本符号。
+        4. 禁止在 below 无图形时复制 above 类型；但若上下各有独立同形态符号，则分别填写。
+
+        【注意事项】
+        - 最左/最右尾缀形似尖角的折线，不是 V 形基本符号。
+        - 塞焊缝工程图常画成无缺口矩形贴基准线；不要与角焊缝三角形混淆。
+
+        【raw_text 纪律】
+        仅原样提取基本符号附近可见的数字、字母、辅助说明；不要把引线外、框线外、边缘误裁文字拼入。
+
+        输出格式约束：
+        {
+          "type": "weld_symbol",
+          "raw_text": "原样提取符号周围附带的任何数字、字母或辅助说明，无则填 \"\"",
+          "basic_symbol_above": "位于水平基准线【上方】、符号本身未穿过基准线的焊缝类型。必须一字不差地从图1的20个名称中选择，无则填 \"\"",
+          "basic_symbol_below": "位于水平基准线【下方】、符号本身未穿过基准线的焊缝类型（相对图1上下翻转后匹配）。必须一字不差地从图1的20个名称中选择，无则填 \"\""
+        }
+      基准: |
+        这是一张工程图局部切片，目标是提取「基准符号」。
+        【类别核验】：若图中没有“被独立方框（或圆框）包裹的大写字母（如 A、B 或 A1），且可见基准指引（引线、三角、粗实线或轮廓连接）”，属于误检，请立刻输出：无
+        请提取字母，并进行方向判断。
+        【方向判断】：字母框（方框/圆框）位于该基准面或指引线的 上 / 下 / 左 / 右 / 倾斜 哪一侧。
+          - 字母框在基准面或指引线左边 → 左
+          - 字母框在基准面或指引线右边 → 右
+          - 字母框在基准面或指引线上方 → 上
+          - 字母框在基准面或指引线下方 → 下
+          - 字母框倾斜 → 倾斜
+        输出格式约束：
+        {"type":"datum", "raw_text":"提取框内的大写字母，如 A", "letter":"提取框内的大写字母", "direction":"判断方向，仅限填写：上、下、左、右、倾斜"}
+    prompt_default: |  # 未匹配到上述类别时的默认提示词
+      这是一张从工程图裁剪的局部图。
+      先【描述】你看到的符号或文字，再判断：
+      若能识别为尺寸或符号类标注，输出 JSON：
+      {"type":"other","full_description":""}
+      type 固定 "other"；full_description 为一句中文概括。无法判断则在描述后输出：无
+
+# ---------- PaddleOCR（尺寸文本检测） ----------
+# 检测 / 识别成对配置，规则一致：
+#   model_name — PaddleOCR 模型族（架构名，须与权重匹配）
+#   model_id   — HTTP 模式下由 AI 模型服务加载；本仓无 registry
+#   model_version — 可选，钉死算力仓 registry 版本
+# 切换官方识别：将 text_recognition_model_id 改为 null（无需改 model_name）
+# 注意：dimension_ocr_rec 微调权重须与运行时 Paddle 主版本一致导出，否则 PIR 加载报 strides
+ocr:
+  inference: http  # 调 AI 模型服务 dimension OCR
+  text_detection_model_name: PP-OCRv5_server_det  # 文本检测架构；null model_id 时走官方 server 检测权重
+  text_detection_model_id: null  # 官方检测；若将来有微调检测模型，填 registry 中的 model_id
+  # text_detection_model_version: null  # 指定检测权重版本，如 v1
+  text_recognition_model_name: PP-OCRv5_server_rec  # 识别架构；微调导出须与此一致
+  text_recognition_model_id: dimension_ocr_rec  # 微调识别（算力仓 model_weights/dimension_ocr_rec/）；改 null 即用官方权重
+  # text_recognition_model_version: v3  # 制定识别权重版本；省略则用 registry.active
+  use_doc_orientation_classify: false  # 是否使用文档整图方向分类
+  use_doc_unwarping: false  # 是否使用文档弯曲矫正
+  use_textline_orientation: false  # 是否使用文本行方向分类（竖排/横排）
+  text_det_thresh: 0.3  # 文本检测像素阈值，默认为0.3
+  text_det_box_thresh: 0.6  # 文本检测框阈值，默认为0.6
+  text_rec_score_thresh: 0.5  # 文本识别阈值，默认为0
+  device: gpu  # 推理设备：gpu / cpu
+  save_intermediate: false  # 是否保存 OCR 中间产物（原图/旋转/合并 json 与可视化）
+
+
+# ---------- 滑动窗口 OCR（大图切块检测） ----------
+sliding_ocr:
+  enabled: true  # 是否启用：最长边超过阈值时切块 OCR 再合并
+  max_length_thresh: 2000  # 原图最长边超过此值（像素）则启用滑动切分
+  clip_length: 2000  # 单个窗口边长（正方形，像素）
+  overlap: 0.1  # 相邻窗口重叠比例（0~1，越大重叠越多、漏检越少、越慢）
+  iou_merge_thresh: 0.65  # 阶段1 IoU NMS 阈值（偏高，避免截断框与完整框误并；仅处理 overlap 内高度重叠重复）
+  nested_merge:  # 阶段2 跨 tile 嵌套去重（tile 边界截断框 vs 邻 tile 完整框）
+    enabled: true
+    cover_frac: 0.72  # 小框面积落入大框的比例下限
+    min_area_ratio: 1.3  # area(大)/area(小) 下限
+    large_pad: 4.0  # 大框外扩像素后再判包含
+    edge_eps: 3.0  # 框边贴 tile 裁剪边的判定容差（像素）
+
+# ---------- 双视角 OCR（原图 + 顺时针 90°，改善竖排尺寸） ----------
+dual_view_ocr:
+  enabled: true  # 是否启用双视角检测与结果融合
+  large_pad: 4.0  # 大小框配对时大框 AABB 外扩像素
+  cover_frac: 0.72  # 小框被大框「包含」判定的 IoA 下限（占小框面积比例）
+  min_contained: 1  # 大框内至少包含几个小框才参与嵌套决策
+  rec_high: 0.8  # 仅写入 merge_stats，不参与嵌套决策
+  iou_thresh: 0.7  # 原图/旋转框 IoU≥此值视为同一位置，保留 rec_score 更高者
+  # 嵌套决策：score(大) >= mean(score(小)) 留大框；score(大) < mean(score(小)) 留小框
+
+# ---------- OCR 后处理（文本纠错 / 伪影过滤 / 重叠去重 / 嵌套去重） ----------
+ocr_postprocess:
+  enabled: true  # 总开关；false 时跳过本段所有规则
+
+  text_corrections:
+    enabled: true  # 是否启用 OCR 文本纠错
+    shi_to_plus_minus:
+      enabled: true  # 「士」两侧为数字（去空格后）时替换为「±」，如 0.03士0.05 → 0.03±0.05
+    strip_leading_minus:
+      enabled: true  # 去掉开头负号（尺寸标注无负数，如 -100 → 100，多为尺寸线误识别）
+
+  artifact_filter:
+    enabled: true  # 是否启用图元伪影黑名单过滤
+    action_mode: drop  # drop=完全丢弃 | tag=保留并标记（写入 merged.json / CSV「标记」列，viz 浅灰框）
+    normalize:
+      strip: true  # 匹配前去除首尾空白
+      fullwidth_to_halfwidth: true  # 全角 ASCII 转半角后再匹配
+
+    blacklist:
+      enabled: true
+      chars:  # 识别文本归一化后与列表项完全相等则触发
+        - "十"
+        - "一"
+        - "I"
+        - "l"
+        - "O"
+        - "o"
+        - "口"
+        - "T"
+        - "L"
+        - "↑"
+        - "↓"
+        - "←"
+        - "→"
+    whitelist: []  # 即使命中黑名单也不过滤（如后续需保留的合法单字符）
+
+  overlap_dedup:
+    enabled: true  # 同视角重叠框去重
+    action_mode: drop  # drop | tag
+    iou_thresh: 0.7  # IoU >= 此值视为重叠，保留 rec_score 更高者
+
+  nested_dedup:
+    enabled: true  # 同视角嵌套框去重
+    action_mode: drop  # drop | tag
+    iou_thresh: 0.7  # IoU >= 此值视为重叠而非嵌套
+    cover_frac: 0.72  # 小框面积落在大框内的比例下限（IoA）
+    min_area_ratio: 1.5  # area(大)/area(小) 下限
+    large_pad: 4.0  # 大框外扩像素后再判嵌套
+    min_contained: 1  # 大框内至少几个小框才触发
+    rec_high: 0.95  # 大框 score>=此值时保留大框，否则整组取最高分
+
+  debug:
+    save_postprocess_log: true  # 输出 {stem}_ocr_postprocess.json
+
+# ---------- 多源结果合并（OCR 与特殊符号/VLM） ----------
+merge:
+  ocr_filter_overlap_ratio: 0.5  # 交集/OCR面积 ≥ 此值 → 丢弃 OCR
+  yolo_filter_overlap_ratio: 0.5  # 交集/YOLO面积 ≥ 此值 → 丢弃 OCR（YOLO框被OCR包住时）
+
+# ---------- 尺寸属性分类（dimension_types + dimension_type_matchers） ----------
+dimension_classify:
+  enabled: true  # 是否在导出前按类型配置分类
+  config_dir: config  # 相对 base_dir；内含 dimension_types.yaml 与 dimension_type_matchers.yaml
+  filter_unclassified: true  # 仅命中 unclassified 的条目在排序前丢弃（如技术要求说明文字）
+

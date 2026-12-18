@@ -1,0 +1,45 @@
+{
+  "rule_id": "3dcb82a04faf",
+  "name": "同轴度判定",
+  "rule_category": "natural_language",
+  "review_area": "drawing_area",
+  "text_audit_grain": "area",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-07-13T07:44:07+00:00",
+  "package_id": "3512419be5f7",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "updated_at": "2026-07-30T07:50:30+00:00",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "geometric_tolerance",
+  "audit_prompt": "当同轴度标注的直径带直径小于 0.1 时判对，否则判错；",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/3dcb82a04faf/positive/屏幕截图 2026-07-14 161324.png",
+        "description": "同轴度标注的直径带直径为0.08，小于0.1，正确"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/3dcb82a04faf/negative/屏幕截图 2026-07-14 161459.png",
+        "description": "同轴度标注的直径带直径为0.2，大于0.1，错误"
+      }
+    ]
+  },
+  "annotation_type": {
+    "id": "tolerance_feature_concentricity",
+    "label_zh": "同轴度",
+    "value": "concentricity",
+    "parentField": "tolerance_feature"
+  },
+  "package_ids": [
+    "3512419be5f7"
+  ]
+}

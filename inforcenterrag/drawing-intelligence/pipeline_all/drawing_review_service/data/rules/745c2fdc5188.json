@@ -1,0 +1,37 @@
+{
+  "rule_id": "745c2fdc5188",
+  "name": "锥度标注中锥度比值大小判定",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "taper",
+  "audit_prompt": "锥度比值小于0.5",
+  "enabled": true,
+  "severity": "ERROR",
+  "batch_size": 1,
+  "version": 1,
+  "created_at": "2026-07-13T06:59:08+00:00",
+  "package_id": "67ca9a8d4b90",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "audit_conditions": [],
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/745c2fdc5188/positive/img_v3_0213j_23291311-193b-4956-aace-8dea0a15d5dg.jpg",
+        "description": "锥度比值为0.2小于0.5，这是锥度比值小于0.5的正例示例"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/745c2fdc5188/negative/img_v3_0213j_1d3de473-c137-464e-a03e-379f54f2c15g.jpg",
+        "description": "锥度比值为1大于0.5，这是锥度比值小于0.5的反例示例"
+      }
+    ]
+  },
+  "package_ids": [
+    "67ca9a8d4b90"
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "rule_id": "690c395de2dc",
+  "name": "表面粗糙度标注中粗糙度大小的判定",
+  "rule_type": "KNOWN_ANNOTATION",
+  "target_area_or_class": "roughness",
+  "audit_prompt": "表面粗糙度数值大于10",
+  "enabled": true,
+  "severity": "ERROR",
+  "batch_size": 1,
+  "version": 1,
+  "created_at": "2026-07-13T07:06:06+00:00",
+  "package_id": "1853904812c4",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "audit_conditions": [],
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [
+      {
+        "img_path": "_examples/690c395de2dc/positive/屏幕截图 2026-07-14 154822.png",
+        "description": "粗糙度数值为12.5，大于10"
+      },
+      {
+        "img_path": "_examples/690c395de2dc/positive/屏幕截图 2026-07-14 155022.png",
+        "description": "粗糙度数值为12.5，大于10"
+      }
+    ],
+    "negative": [
+      {
+        "img_path": "_examples/690c395de2dc/negative/屏幕截图 2026-07-14 154852.png",
+        "description": "粗糙度数值为1.6，小于10"
+      },
+      {
+        "img_path": "_examples/690c395de2dc/negative/屏幕截图 2026-07-14 154929.png",
+        "description": "粗糙度数值为6.3，小于10"
+      }
+    ]
+  },
+  "package_ids": [
+    "1853904812c4"
+  ]
+}

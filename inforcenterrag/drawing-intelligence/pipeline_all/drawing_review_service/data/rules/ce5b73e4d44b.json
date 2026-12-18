@@ -1,0 +1,30 @@
+{
+  "rule_id": "ce5b73e4d44b",
+  "name": "标题栏中字段值包含的字符类型判定",
+  "rule_category": "natural_language",
+  "review_area": "title_block",
+  "text_audit_grain": "item",
+  "enabled": true,
+  "severity": "ERROR",
+  "version": 1,
+  "created_at": "2026-07-13T08:00:01+00:00",
+  "package_id": "1b481c3ff220",
+  "drawing_formats": [
+    "PDF"
+  ],
+  "rule_source": "industry_standard",
+  "modification_suggestion": "建议重新制图",
+  "updated_at": "2026-08-06T07:27:55+00:00",
+  "rule_type": "TEXT_AREA",
+  "target_area_or_class": "title_block",
+  "audit_prompt": "标题栏中必须存在“图号”标识，且图号值中必须包含大写字母和数字，若没有“图号”标识则为错，若图号值不符合规范也判错",
+  "few_shot_examples": {
+    "reference": [],
+    "positive": [],
+    "negative": []
+  },
+  "property": "图号",
+  "package_ids": [
+    "1b481c3ff220"
+  ]
+}

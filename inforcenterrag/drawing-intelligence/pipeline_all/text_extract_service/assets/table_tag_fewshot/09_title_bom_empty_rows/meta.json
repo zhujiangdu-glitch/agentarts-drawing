@@ -1,0 +1,17 @@
+{
+  "id": "fs_tag_09",
+  "tags": [
+    "title_block",
+    "bom"
+  ],
+  "tags_zh": [
+    "标题栏",
+    "明细栏"
+  ],
+  "note": "停用：明细仅表头空行几乎不出现，未提供切图",
+  "crop_files": [],
+  "status": "skipped",
+  "exclude_from_eval": true,
+  "in_shot_set": false,
+  "optional": true
+}

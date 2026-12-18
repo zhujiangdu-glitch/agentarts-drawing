@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "fonts": [
+    { "id": "550321538818", "name": "仿宋GB2312" },
+    { "id": "fe00e8f14b92", "name": "blockfont" },
+    { "id": "5a90b24930c9", "name": "黑体" },
+    { "id": "b30b418d0997", "name": "楷体" },
+    { "id": "c78e1a31abde", "name": "Arial" },
+    { "id": "ed4290d1c723", "name": "Times New Roman" }
+  ],
+  "colors": [
+    { "id": "ee58cf2a25c4", "hex": "#000000" },
+    { "id": "5b3bbe9d875c", "hex": "#ff0000" },
+    { "id": "84ebc1747183", "hex": "#0000ff" },
+    { "id": "fb4249211d80", "hex": "#008000" }
+  ]
+}

@@ -1,0 +1,1152 @@
+meta:
+  version: 1.1.0
+  description: 工程图尺寸标注参数 Schema — 各类型解析/存储层 canonical 字段定义
+  references:
+    dimension_types: dimension_types.yaml
+    dimension_base_schema: dimension_base_schema.yaml
+    drawing_audit_parameter_schema: drawing_audit_parameter_schema.yaml
+    text_audit_parameter_schema: text_audit_parameter_schema.yaml
+  notes:
+  - type_id 与 dimension_types.yaml 对齐；unclassified 无 canonical 业务字段，原文见基类 raw_text
+  - 本文件定义 dimension_models 应产出的存储字段；不含审核视图派生字段（如 tolerance_zone_width）
+  - parser_available=true 表示 dimension_models 中已有对应解析实现
+  - parse_requirements 定义各类型 parse_ok=true 所需的存储字段；由 dimension_models 运行时消费
+  - hole 类型以 segments 多态子类为解析权威结构（through/thread/cylindrical_counterbore/conical_counterbore/spot_face），feature_kinds 由其推导
+  - dimension_tolerance.tolerance_kinds 由原文形态推导：±→对称、极限偏差 LaTeX→非对称、fit_code→配合；可并存（对称/非对称互斥，配合可叠加）
+types:
+- type_id: dimension_tolerance
+  label_zh: 尺寸公差
+  label_en: dimension_tolerance
+  parser_available: true
+  fields:
+  - id: prefix
+    label_zh: 尺寸前缀
+    type: text
+    parser_available: true
+    note: 如 Φ、R、□ 等
+  - id: base_value
+    label_zh: 基本尺寸
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  - id: fit_code
+    label_zh: 公差带代号
+    type: text
+    parser_available: true
+    note: 如 H7/f6 等
+  - id: fit_codes
+    label_zh: 公差带代号列表
+    type: array
+    parser_available: true
+  - id: hole_fit_code
+    label_zh: 孔配合代号
+    type: text
+    parser_available: true
+    note: 双代号时取前者（如 H7）；单代号时字母大写归类为孔
+  - id: shaft_fit_code
+    label_zh: 轴配合代号
+    type: text
+    parser_available: true
+    note: 双代号时取后者（如 g6）；单代号时字母小写归类为轴
+  - id: upper_deviation
+    label_zh: 上偏差（原文）
+    type: text
+    parser_available: true
+    note: VLM upper_val，含正负号，保留小数位
+  - id: lower_deviation
+    label_zh: 下偏差（原文）
+    type: text
+    parser_available: true
+    note: VLM lower_val，含正负号，保留小数位
+  - id: upper_deviation_value
+    label_zh: 上偏差（数值）
+    type: float
+    parser_available: true
+    allow_negative: true
+  - id: lower_deviation_value
+    label_zh: 下偏差（数值）
+    type: float
+    parser_available: true
+    allow_negative: true
+  - id: tolerance_kinds
+    label_zh: 公差标签
+    type: array
+    parser_available: true
+    note: 由原文形态与配合代号推导，可并存：symmetric_tolerance（原文含 ±）、asymmetric_tolerance（极限偏差 LaTeX ^{...}_{...}）、fit_tolerance（有配合代号）。对称与非对称互斥（± 优先）；配合可与二者之一并存。\frac 配合叠写不算非对称。
+  model: DimensionToleranceModel
+  parse_requirements:
+    all_of:
+    - base_value
+    any_of:
+    - upper_deviation_value
+    - lower_deviation_value
+    - fit_code
+- type_id: geometric_tolerance
+  label_zh: 形位公差
+  label_en: geometric_tolerance
+  parser_available: true
+  fields:
+  - id: feature
+    label_zh: 形位公差特征（中文）
+    type: text
+    parser_available: true
+  - id: tolerance_feature
+    label_zh: 公差类型（英文）
+    type: enum
+    parser_available: true
+    options:
+    - value: straightness
+      label_zh: 直线度
+      symbol: —
+    - value: flatness
+      label_zh: 平面度
+      symbol: ▱
+    - value: roundness
+      label_zh: 圆度
+      symbol: ○
+    - value: cylindricity
+      label_zh: 圆柱度
+      symbol: /○/
+    - value: profile_of_line
+      label_zh: 线轮廓度
+      symbol: ⌒
+    - value: profile_of_surface
+      label_zh: 面轮廓度
+      symbol: ⌓
+    - value: parallelism
+      label_zh: 平行度
+      symbol: //
+    - value: perpendicularity
+      label_zh: 垂直度
+      symbol: ⊥
+    - value: angularity
+      label_zh: 倾斜度
+      symbol: ∠
+    - value: position
+      label_zh: 位置度
+      symbol: ⊕
+    - value: concentricity
+      label_zh: 同轴度
+      symbol: ◎
+    - value: symmetry
+      label_zh: 对称度
+      symbol: ≡
+    - value: circular_runout
+      label_zh: 圆跳动
+      symbol: ↗
+    - value: total_runout
+      label_zh: 全跳动
+      symbol: ↗↗
+  - id: tolerance
+    label_zh: VLM输出的公差值原文
+    type: text
+    parser_available: true
+  - id: tolerance_value
+    label_zh: 公差数值
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  - id: tolerance_has_diameter
+    label_zh: 公差值是否带直径符号
+    type: boolean
+    parser_available: true
+  - id: datum
+    label_zh: VLM输出的基准字母原文
+    type: text
+    parser_available: true
+  - id: datums
+    label_zh: 基准字母列表
+    type: array
+    parser_available: true
+  - id: cells
+    label_zh: 框格拆分
+    type: array
+    parser_available: true
+  - id: frame_count
+    label_zh: 框格数量
+    type: integer
+    parser_available: true
+    allow_negative: false
+    min: 1
+    step: 1
+  model: GeometricToleranceModel
+  parse_requirements:
+    base_all_of:
+    - raw_text
+    any_of:
+    - feature
+    - tolerance
+    array_min_length:
+      cells: 2
+- type_id: hole
+  label_zh: 孔标注
+  label_en: hole
+  parser_available: true
+  fields:
+  - id: qty
+    label_zh: 数量
+    type: integer
+    parser_available: true
+    allow_negative: false
+    min: 1
+    step: 1
+    note: 可省略；常见格式为 数字×
+  - id: segment_count
+    label_zh: 分段数
+    type: integer
+    parser_available: true
+  - id: segments
+    label_zh: 解析分段
+    type: array
+    parser_available: true
+    note: 多态子类，segment_type=through|thread|cylindrical_counterbore|conical_counterbore|spot_face|other；公共字段
+      index/modifier/specification/depth/line_text
+  - id: feature_kinds
+    label_zh: 孔特征种类
+    type: array
+    parser_available: true
+    note: 由 segments 推导，可并存：through_hole, threaded_hole, cylindrical_counterbore,
+      conical_counterbore, spot_face
+  model: HoleModel
+  parse_requirements:
+    require_array_min_length:
+      segments: 1
+    any_of:
+    - feature_kinds
+  segment_common_fields:
+  - id: index
+    label_zh: 行序号
+    type: integer
+    parser_available: true
+  - id: modifier
+    label_zh: 修饰符
+    type: text
+    parser_available: true
+  - id: specification
+    label_zh: 规格原文
+    type: text
+    parser_available: true
+  - id: depth
+    label_zh: 深度原文
+    type: text
+    parser_available: true
+  - id: line_text
+    label_zh: 行原文
+    type: text
+    parser_available: true
+  segment_types:
+  - segment_type: through
+    label_zh: 光孔
+    model: ThroughHoleSegment
+    note: 多行标注拆为多个分段，可与螺纹孔、沉孔、锪孔等分段并存于同一标注
+    fields:
+    - id: diameter
+      label_zh: 孔直径
+      type: float
+      parser_available: true
+      note: 不可省略；格式 Φ 数字
+    - id: fit_code
+      label_zh: 公差带代号
+      type: text
+      parser_available: true
+      note: 可省略；格式 1个大写字母+数字，如 H7
+    - id: depth_value
+      label_zh: 孔深度
+      type: float
+      parser_available: true
+      note: 可省略；常见 ↧ 数字、深 数字；与螺纹孔并存时表示总深度
+    - id: is_through
+      label_zh: 贯穿
+      type: boolean
+      parser_available: true
+      note: 可省略；标注为贯穿/完全贯穿等
+  - segment_type: thread
+    label_zh: 螺纹孔
+    model: ThreadedHoleSegment
+    fields:
+    - id: nominal
+      label_zh: 孔直径
+      type: float
+      parser_available: true
+      note: 不可省略；格式 M 数字（有 M 可判断为螺纹孔）
+    - id: thread_series
+      label_zh: 螺纹系列
+      type: text
+      parser_available: true
+      note: 如 M、Rc、Rp
+    - id: tolerance_code
+      label_zh: 公差带代号
+      type: text
+      parser_available: true
+      note: 可省略；格式 - 数字+1个大写字母，如 -6H
+    - id: depth_value
+      label_zh: 配合深度
+      type: float
+      parser_available: true
+      note: 可省略；常见 ↧ 数字、深 数字
+    - id: is_through
+      label_zh: 贯穿
+      type: boolean
+      parser_available: true
+      note: 可省略
+    - id: total_depth
+      label_zh: 总深度
+      type: float
+      parser_available: false
+      note: 可省略；常见 孔↧ 数字、孔深 数字；多在同标注光孔分段 depth_value 中解析
+  - segment_type: cylindrical_counterbore
+    label_zh: 柱形沉孔
+    model: CylindricalCounterboreSegment
+    note: 与光孔分段组合；孔直径、公差带代号、孔深度在伴生光孔分段，本段行含 ⌴ 沉孔规格
+    fields:
+    - id: diameter
+      label_zh: 孔直径
+      type: float
+      parser_available: false
+      note: 不可省略；格式 Φ 数字；常与先导光孔分段合并理解
+    - id: fit_code
+      label_zh: 公差带代号
+      type: text
+      parser_available: false
+      note: 可省略；格式 1个大写字母+数字
+    - id: counterbore_diameter
+      label_zh: 沉孔直径
+      type: float
+      parser_available: true
+      note: 不可省略；格式 ⌴Ø12（Ø 可省略）
+    - id: counterbore_depth
+      label_zh: 沉孔深度
+      type: float
+      parser_available: true
+      note: 不可省略；常见 ↧ 数字 或 × 数字
+  - segment_type: conical_counterbore
+    label_zh: 锥形沉孔
+    model: ConicalCounterboreSegment
+    note: 与光孔分段组合；孔直径、公差带代号在伴生光孔分段，本段行含 ⌵ 沉孔规格
+    fields:
+    - id: diameter
+      label_zh: 孔直径
+      type: float
+      parser_available: false
+      note: 不可省略；格式 Φ 数字
+    - id: fit_code
+      label_zh: 公差带代号
+      type: text
+      parser_available: false
+      note: 可省略；格式 1个大写字母+数字
+    - id: counterbore_diameter
+      label_zh: 沉孔直径
+      type: float
+      parser_available: true
+      note: 不可省略；格式 ⌵Ø12（Ø 可省略）
+    - id: counterbore_depth
+      label_zh: 沉孔深度
+      type: float
+      parser_available: false
+      note: 柱形沉孔常见 ↧/× 数字；锥形沉孔本字段通常不单独标注
+    - id: counterbore_angle
+      label_zh: 锥角
+      type: float
+      parser_available: true
+      note: 不可省略；格式 × 度数，如 × 90°
+  - segment_type: spot_face
+    label_zh: 锪孔
+    model: SpotFaceSegment
+    note: 与光孔分段组合；孔直径、公差带代号、孔深度在伴生光孔分段
+    fields:
+    - id: diameter
+      label_zh: 孔直径
+      type: float
+      parser_available: false
+      note: 不可省略；格式 Φ 数字
+    - id: fit_code
+      label_zh: 公差带代号
+      type: text
+      parser_available: false
+      note: 可省略；格式 1个大写字母+数字
+    - id: spot_face_diameter
+      label_zh: 锪孔直径
+      type: float
+      parser_available: true
+      note: 不可省略；格式 ⌴Ø12（Ø 可省略）
+  - segment_type: other
+    label_zh: 其他
+    model: OtherHoleSegment
+    note: 无法归入五类时的兜底（通常仅深度/贯穿行）
+    fields:
+    - id: depth_value
+      label_zh: 孔深度
+      type: float
+      parser_available: true
+    - id: is_through
+      label_zh: 贯穿
+      type: boolean
+      parser_available: true
+- type_id: thread
+  label_zh: 螺纹
+  label_en: thread
+  parser_available: true
+  fields:
+  - id: thread_value
+    label_zh: 公称直径尺寸
+    type: integer
+    parser_available: true
+    allow_negative: false
+    min: 0
+    step: 1
+    note: 如 M8 → 8
+  - id: thread_series
+    label_zh: 螺纹系列
+    type: enum
+    parser_available: true
+    options:
+    - value: M
+      label_zh: 公制螺纹
+    - value: Rc
+      label_zh: 锥管螺纹 Rc
+    - value: Rp
+      label_zh: 柱管螺纹 Rp
+    note: 如 M、Rc、Rp
+  - id: pitch
+    label_zh: 螺距
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: 细牙时如 M8×1 的 1；粗牙未标注时为空
+  - id: thread_tolerance
+    label_zh: 螺纹公差带
+    type: text
+    parser_available: true
+    note: 如 6H、6g
+  model: ThreadModel
+  parse_requirements:
+    all_of:
+    - thread_value
+- type_id: roughness
+  label_zh: 表面粗糙度
+  label_en: roughness
+  parser_available: true
+  fields:
+  - id: roughness_value
+    label_zh: 粗糙度大小
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  - id: parameter_type
+    label_zh: 粗糙度参数代号
+    type: text
+    parser_available: true
+    note: 如 Ra、Rz
+  model: RoughnessModel
+  parse_requirements: null
+- type_id: diameter
+  label_zh: 直径标注
+  label_en: diameter
+  parser_available: true
+  fields:
+  - id: diameter_value
+    label_zh: 直径
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  model: DiameterModel
+  parse_requirements:
+    all_of:
+    - diameter_value
+- type_id: radius
+  label_zh: 半径标注
+  label_en: radius
+  parser_available: true
+  fields:
+  - id: radius_value
+    label_zh: 半径
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  model: RadiusModel
+  parse_requirements:
+    all_of:
+    - radius_value
+- type_id: sphere_diameter
+  label_zh: 球直径
+  label_en: sphere_diameter
+  parser_available: true
+  fields:
+  - id: sphere_diameter_value
+    label_zh: 球直径
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  model: SphereDiameterModel
+  parse_requirements:
+    all_of:
+    - sphere_diameter_value
+- type_id: sphere_radius
+  label_zh: 球半径
+  label_en: sphere_radius
+  parser_available: true
+  fields:
+  - id: sphere_radius_value
+    label_zh: 球半径
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  model: SphereRadiusModel
+  parse_requirements:
+    all_of:
+    - sphere_radius_value
+- type_id: chamfer
+  label_zh: 倒角标注
+  label_en: chamfer
+  parser_available: true
+  fields:
+  - id: chamfer_width
+    label_zh: 倒角宽度
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: C2 中的数值，或 2x30° / 2x2x30° 中的宽度
+  - id: chamfer_angle
+    label_zh: 倒角角度
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: 2x30° 中的角度（度）；国标 C 型（如 C1）默认 45°
+  model: ChamferModel
+  parse_requirements:
+    all_of:
+    - chamfer_width
+- type_id: angle
+  label_zh: 角度标注
+  label_en: angle
+  parser_available: true
+  fields:
+  - id: angle_value
+    label_zh: 角度
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: 单位：十进制度；含 2-30° / 2处30° 时取角度部分；度分秒换算为 度+分/60+秒/3600
+  model: AngleModel
+  parse_requirements:
+    all_of:
+    - angle_value
+- type_id: arc
+  label_zh: 弧长标注
+  label_en: arc
+  parser_available: true
+  fields:
+  - id: arc_length
+    label_zh: 弧长
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  model: ArcModel
+  parse_requirements:
+    all_of:
+    - arc_length
+- type_id: square
+  label_zh: 正方形标注
+  label_en: square
+  parser_available: true
+  fields:
+  - id: square_side_length
+    label_zh: 正方形边长
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  model: SquareModel
+  parse_requirements:
+    all_of:
+    - square_side_length
+- type_id: linear_dimension
+  label_zh: 尺寸数字
+  label_en: linear_dimension
+  parser_available: true
+  fields:
+  - id: linear_value
+    label_zh: 尺寸数字
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  model: LinearDimensionModel
+  parse_requirements:
+    all_of:
+    - linear_value
+- type_id: thickness
+  label_zh: 厚度
+  label_en: thickness
+  parser_available: true
+  fields:
+  - id: thickness_value
+    label_zh: 厚度
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  model: ThicknessModel
+  parse_requirements:
+    all_of:
+    - thickness_value
+- type_id: section_view_name
+  label_zh: 剖视图名称
+  label_en: section_view_name
+  parser_available: true
+  fields:
+  - id: view_name
+    label_zh: 剖视图名称
+    type: text
+    parser_available: true
+    note: 如 A-A、B-B
+  - id: scale
+    label_zh: 视图比例
+    type: text
+    parser_available: true
+    note: 如 1:2；未标注时为空
+  model: SectionViewNameModel
+  parse_requirements:
+    all_of:
+    - view_name
+- type_id: detail_view_name
+  label_zh: 放大图名称
+  label_en: detail_view_name
+  parser_available: true
+  fields:
+  - id: view_name
+    label_zh: 放大图名称
+    type: text
+    parser_available: true
+    note: 如 I、IV、F
+  - id: scale
+    label_zh: 视图比例
+    type: text
+    parser_available: true
+    note: 如 4:1；未标注时为空
+  model: DetailViewNameModel
+  parse_requirements:
+    all_of:
+    - view_name
+- type_id: reference_dimension
+  label_zh: 参考尺寸
+  label_en: reference_dimension
+  parser_available: true
+  fields:
+  - id: reference_value
+    label_zh: 参考尺寸
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  model: ReferenceDimensionModel
+  parse_requirements:
+    all_of:
+    - reference_value
+- type_id: theoretically_exact_dimension
+  label_zh: 理论正确尺寸
+  label_en: theoretically_exact_dimension
+  parser_available: true
+  fields:
+  - id: ted_value
+    label_zh: 理论正确尺寸
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  model: TheoreticallyExactDimensionModel
+  parse_requirements:
+    all_of:
+    - ted_value
+- type_id: taper
+  label_zh: 锥度
+  label_en: taper
+  parser_available: true
+  fields:
+  - id: taper_value
+    label_zh: 锥度比值
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: 分子/分母，如 1:10 → 0.1
+  - id: ratio_numerator
+    label_zh: 比例分子
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: 如 1:5 中的 1
+  - id: ratio_denominator
+    label_zh: 比例分母
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: 如 1:5 中的 5
+  - id: direction
+    label_zh: 标注方向
+    type: enum
+    parser_available: true
+    options:
+    - value: 左
+      label_zh: 左
+    - value: 右
+      label_zh: 右
+    - value: 上
+      label_zh: 上
+    - value: 下
+      label_zh: 下
+    - value: 左上
+      label_zh: 左上
+    - value: 右上
+      label_zh: 右上
+    - value: 左下
+      label_zh: 左下
+    - value: 右下
+      label_zh: 右下
+    note: OCR 箭头或方位词；无法识别时为空
+  model: TaperModel
+  parse_requirements:
+    all_of:
+    - taper_value
+- type_id: slope
+  label_zh: 斜度
+  label_en: slope
+  parser_available: true
+  fields:
+  - id: slope_value
+    label_zh: 斜度比值
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: 分子/分母，如 1:10 → 0.1
+  - id: ratio_numerator
+    label_zh: 比例分子
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: 如 1:10 中的 1
+  - id: ratio_denominator
+    label_zh: 比例分母
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: 如 1:10 中的 10
+  - id: direction
+    label_zh: 标注方向
+    type: enum
+    parser_available: true
+    options:
+    - value: 左
+      label_zh: 左
+    - value: 右
+      label_zh: 右
+    - value: 上
+      label_zh: 上
+    - value: 下
+      label_zh: 下
+    - value: 左上
+      label_zh: 左上
+    - value: 右上
+      label_zh: 右上
+    - value: 左下
+      label_zh: 左下
+    - value: 右下
+      label_zh: 右下
+    note: OCR 箭头或方位词；无法识别时为空
+  model: SlopeModel
+  parse_requirements:
+    all_of:
+    - slope_value
+- type_id: weld_symbol
+  label_zh: 焊缝符号
+  label_en: weld_symbol
+  parser_available: true
+  fields:
+  - id: reference_line_type
+    label_zh: 基准线型式
+    type: enum
+    parser_available: true
+    options:
+    - value: solid_and_dashed
+      label_zh: 实线+虚线
+    - value: solid_only
+      label_zh: 仅实线
+    note: 情况1 实线虚线并存；情况2 仅横向实线
+  - id: basic_symbol_above
+    label_zh: 基本符号（上方）
+    type: enum
+    parser_available: true
+    options:
+    - value: fillet_weld
+      label_zh: 角焊缝
+    - value: spot_weld
+      label_zh: 点焊缝
+    - value: seam_weld
+      label_zh: 缝焊缝
+    - value: v_groove_weld
+      label_zh: V形坡口焊
+    - value: bevel_groove_weld
+      label_zh: 单边V形坡口焊
+    - value: u_groove_weld
+      label_zh: U形坡口焊
+    - value: j_groove_weld
+      label_zh: J形坡口焊
+    - value: square_groove_weld
+      label_zh: I形坡口焊
+    - value: plug_weld
+      label_zh: 塞焊
+    - value: slot_weld
+      label_zh: 槽焊
+    - value: surfacing_weld
+      label_zh: 堆焊
+    - value: flange_weld
+      label_zh: 卷边焊
+    - value: backing_weld
+      label_zh: 带垫板
+    note: 基准线上方的基本符号；无则为空
+  - id: basic_symbol_below
+    label_zh: 基本符号（下方）
+    type: enum
+    parser_available: true
+    options:
+    - value: fillet_weld
+      label_zh: 角焊缝
+    - value: spot_weld
+      label_zh: 点焊缝
+    - value: seam_weld
+      label_zh: 缝焊缝
+    - value: v_groove_weld
+      label_zh: V形坡口焊
+    - value: bevel_groove_weld
+      label_zh: 单边V形坡口焊
+    - value: u_groove_weld
+      label_zh: U形坡口焊
+    - value: j_groove_weld
+      label_zh: J形坡口焊
+    - value: square_groove_weld
+      label_zh: I形坡口焊
+    - value: plug_weld
+      label_zh: 塞焊
+    - value: slot_weld
+      label_zh: 槽焊
+    - value: surfacing_weld
+      label_zh: 堆焊
+    - value: flange_weld
+      label_zh: 卷边焊
+    - value: backing_weld
+      label_zh: 带垫板
+    note: 基准线下方的基本符号；无则为空
+  - id: auxiliary_symbol_above
+    label_zh: 辅助符号（上方）
+    type: enum
+    parser_available: true
+    options:
+    - value: convex_face
+      label_zh: 凸面
+    - value: concave_face
+      label_zh: 凹面
+    - value: flat_face
+      label_zh: 平面
+    - value: flush_face
+      label_zh: 齐平
+    note: 基本符号上方的辅助符号；可省略
+  - id: auxiliary_symbol_below
+    label_zh: 辅助符号（下方）
+    type: enum
+    parser_available: true
+    options:
+    - value: convex_face
+      label_zh: 凸面
+    - value: concave_face
+      label_zh: 凹面
+    - value: flat_face
+      label_zh: 平面
+    - value: flush_face
+      label_zh: 齐平
+    note: 基本符号下方的辅助符号；可省略
+  - id: supplementary_symbol_head
+    label_zh: 补充符号（头部）
+    type: enum
+    parser_available: true
+    options:
+    - value: field_weld
+      label_zh: 现场焊
+    - value: all_around
+      label_zh: 周围焊缝
+    - value: peripheral_weld
+      label_zh: 周边焊
+    - value: tail_weld
+      label_zh: 尾部焊
+    - value: melt_through
+      label_zh: 熔透
+    - value: consumable_insert
+      label_zh: 衬垫
+    note: 基准线左侧头部补充符号；可省略
+  - id: supplementary_symbol_tail
+    label_zh: 补充符号（尾部）
+    type: enum
+    parser_available: true
+    options:
+    - value: field_weld
+      label_zh: 现场焊
+    - value: all_around
+      label_zh: 周围焊缝
+    - value: peripheral_weld
+      label_zh: 周边焊
+    - value: tail_weld
+      label_zh: 尾部焊
+    - value: melt_through
+      label_zh: 熔透
+    - value: consumable_insert
+      label_zh: 衬垫
+    note: 基准线右侧尾部补充符号；可省略
+  - id: weld_dimensions
+    label_zh: 尺寸列表
+    type: array
+    parser_available: true
+    note: 每项含 position、dim_type、value、raw_text
+  - id: dim_above_type
+    label_zh: 上方尺寸类型
+    type: enum
+    parser_available: true
+    options:
+    - value: leg_size
+      label_zh: 焊脚尺寸
+    - value: weld_length
+      label_zh: 焊缝长度
+    - value: pitch
+      label_zh: 间距
+    - value: count
+      label_zh: 数量
+    - value: groove_depth
+      label_zh: 坡口深度
+    - value: root_gap
+      label_zh: 根部间隙
+    - value: throat_thickness
+      label_zh: 喉厚
+    - value: other
+      label_zh: 其他
+  - id: dim_above_value
+    label_zh: 上方尺寸数值
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  - id: dim_below_type
+    label_zh: 下方尺寸类型
+    type: enum
+    parser_available: true
+    options:
+    - value: leg_size
+      label_zh: 焊脚尺寸
+    - value: weld_length
+      label_zh: 焊缝长度
+    - value: pitch
+      label_zh: 间距
+    - value: count
+      label_zh: 数量
+    - value: groove_depth
+      label_zh: 坡口深度
+    - value: root_gap
+      label_zh: 根部间隙
+    - value: throat_thickness
+      label_zh: 喉厚
+    - value: other
+      label_zh: 其他
+  - id: dim_below_value
+    label_zh: 下方尺寸数值
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  - id: dim_left_type
+    label_zh: 左侧尺寸类型
+    type: enum
+    parser_available: true
+    options:
+    - value: leg_size
+      label_zh: 焊脚尺寸
+    - value: weld_length
+      label_zh: 焊缝长度
+    - value: pitch
+      label_zh: 间距
+    - value: count
+      label_zh: 数量
+    - value: groove_depth
+      label_zh: 坡口深度
+    - value: root_gap
+      label_zh: 根部间隙
+    - value: throat_thickness
+      label_zh: 喉厚
+    - value: other
+      label_zh: 其他
+  - id: dim_left_value
+    label_zh: 左侧尺寸数值
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  - id: dim_right_type
+    label_zh: 右侧尺寸类型
+    type: enum
+    parser_available: true
+    options:
+    - value: leg_size
+      label_zh: 焊脚尺寸
+    - value: weld_length
+      label_zh: 焊缝长度
+    - value: pitch
+      label_zh: 间距
+    - value: count
+      label_zh: 数量
+    - value: groove_depth
+      label_zh: 坡口深度
+    - value: root_gap
+      label_zh: 根部间隙
+    - value: throat_thickness
+      label_zh: 喉厚
+    - value: other
+      label_zh: 其他
+  - id: dim_right_value
+    label_zh: 右侧尺寸数值
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+  model: WeldSymbolModel
+  parse_requirements:
+    any_of:
+    - reference_line_type
+    - basic_symbol_above
+    - basic_symbol_below
+- type_id: eqs
+  label_zh: 均布
+  label_en: eqs
+  parser_available: true
+  fields:
+  - id: eqs_value
+    label_zh: 均布间距
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: 与 EQS/均布绑定的间距或相关尺寸数值；标注未给出数字时为 null
+  model: EqsModel
+  parse_requirements:
+    text_match_any:
+    - EQS
+    - 均布
+- type_id: center_hole
+  label_zh: 中心孔符号
+  label_en: center_hole
+  parser_available: true
+  fields:
+  - id: center_hole_type
+    label_zh: 中心孔型式
+    type: enum
+    parser_available: true
+    options:
+    - value: type_a
+      label_zh: A型中心孔
+    - value: type_b
+      label_zh: B型中心孔
+    - value: type_r
+      label_zh: R型中心孔
+    - value: type_c
+      label_zh: C型中心孔
+  - id: guide_hole_diameter_d
+    label_zh: 导向孔直径D
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: A/B/R 型
+  - id: taper_end_face_diameter_d1
+    label_zh: 锥形孔端面直径D1
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: A/B/R 型
+  - id: thread_designation
+    label_zh: 螺纹代号
+    type: integer
+    parser_available: true
+    allow_negative: false
+    min: 0
+    step: 1
+    note: C 型，如 M10 的数值部分
+  - id: thread_length
+    label_zh: 螺纹长度
+    type: integer
+    parser_available: true
+    allow_negative: false
+    min: 0
+    step: 1
+    note: C 型，如 L30
+  - id: taper_end_face_diameter
+    label_zh: 锥形孔端面直径
+    type: float
+    parser_available: true
+    allow_negative: false
+    min: 0
+    note: C 型
+  model: CenterHoleModel
+  parse_requirements: {}
+- type_id: datum
+  label_zh: 基准
+  label_en: datum
+  parser_available: true
+  fields:
+  - id: letter
+    label_zh: 基准字母
+    type: text
+    parser_available: true
+    note: 如 A、B
+  - id: direction
+    label_zh: 指引方向
+    type: enum
+    parser_available: true
+    options:
+    - value: 上
+      label_zh: 上
+    - value: 下
+      label_zh: 下
+    - value: 左
+      label_zh: 左
+    - value: 右
+      label_zh: 右
+    - value: 倾斜
+      label_zh: 倾斜
+    note: 三角形相对字母框的指向；OCR 通常无法识别
+  model: DatumModel
+  parse_requirements:
+    all_of:
+    - letter
+- type_id: unclassified
+  label_zh: 未分类
+  label_en: unclassified
+  parser_available: true
+  fields: []
+  note: 分类兜底；无专属业务字段，可见原文为基类 raw_text
+  model: UnclassifiedModel
+  parse_requirements:
+    base_all_of:
+    - raw_text

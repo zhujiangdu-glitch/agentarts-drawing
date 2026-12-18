@@ -1,0 +1,51 @@
+"""工程图尺寸标注多属性分类（types + matchers，可多标签）。"""
+
+from .classify import (
+    annotate_export_rows,
+    apply_dimension_types,
+    attributes_to_labels,
+    build_match_context,
+    classify_and_filter_export_rows,
+    classify_export_row,
+    classify_row_attributes,
+    default_pool_path,
+    export_attribute_pool_catalog_json,
+    filter_unclassified_rows,
+    format_attribute_columns,
+    get_attribute_pool_catalog,
+    get_attribute_types_list,
+    load_attribute_pool,
+    normalize_dimension_text,
+)
+from .pool_loader import (
+    CONFIG_DIR,
+    AttributeDef,
+    OcrSuppressIf,
+    default_config_dir,
+    load_classify_pool,
+    load_type_catalog,
+)
+
+__all__ = [
+    "CONFIG_DIR",
+    "AttributeDef",
+    "OcrSuppressIf",
+    "annotate_export_rows",
+    "apply_dimension_types",
+    "attributes_to_labels",
+    "build_match_context",
+    "classify_and_filter_export_rows",
+    "classify_export_row",
+    "classify_row_attributes",
+    "default_config_dir",
+    "default_pool_path",
+    "export_attribute_pool_catalog_json",
+    "filter_unclassified_rows",
+    "format_attribute_columns",
+    "get_attribute_pool_catalog",
+    "get_attribute_types_list",
+    "load_attribute_pool",
+    "load_classify_pool",
+    "load_type_catalog",
+    "normalize_dimension_text",
+]

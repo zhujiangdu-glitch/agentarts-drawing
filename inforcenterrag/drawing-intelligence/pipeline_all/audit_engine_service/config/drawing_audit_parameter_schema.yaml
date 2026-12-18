@@ -1,0 +1,1983 @@
+# 绘图区审核规则参数 Schema（规则编辑器可配置参数）
+# 类型列表见 dimension_types.yaml；存储字段见 dimension_parameter_schema.yaml
+# 文本区审核参数见 text_audit_parameter_schema.yaml
+
+meta:
+  version: 2.2.1
+  description: 工程图审图规则编辑器 — 可配置审核参数定义（引用 dimension_parameter_schema 存储字段）
+  references:
+    dimension_types: dimension_types.yaml
+    dimension_parameter_schema: dimension_parameter_schema.yaml
+    text_audit_parameter_schema: text_audit_parameter_schema.yaml
+  notes:
+  - type_id 与 dimension_types.yaml 对齐；unclassified 不参与规则编辑器
+  - 每个可审参数字段通过 maps_to 指向 dimension_parameter_schema 中的 canonical 字段
+  - maps_to.when 表示取值条件；maps_to.segment/field 从 segments 分段取值
+  - parser_available 表示当前 dimension_models 是否已实现解析
+  - kind=field 且 type=enum：枚举字段，可配置运算符与条件值
+  - kind=enum_value：枚举取值作为一级上下文入口，其 children 为二级可审参数
+  - dimension_tolerance 仍 rule_editor_supported=false；NL 可通过 tolerance_kinds 的 enum_value 选标签
+rule_editor:
+  parameterKinds:
+    field:
+      label_zh: 字段
+      description: 图纸上的实际参数字段，可配置运算符与条件值
+    enum_value:
+      label_zh: 枚举取值
+      description: 枚举项提升为可选参数名，无运算关系、无条件值，用于进入该取值下的二级参数
+  parameterLevels:
+    '1':
+      label_zh: 一级参数
+      description: 参数说明下拉中的可选项；field 类型可独立配规则，enum_value 类型仅作上下文入口
+    '2':
+      label_zh: 二级参数
+      description: 选中 enum_value 后出现的子参数，可配置运算符与条件值
+  areas:
+  - id: drawing_area
+    label_zh: 绘图区
+    label_en: drawing_area
+  operators:
+  - id: eq
+    label_zh: 等于
+    applicable_types:
+    - float
+    - integer
+    - number
+    - text
+  - id: ne
+    label_zh: 不等于
+    applicable_types:
+    - float
+    - integer
+    - number
+    - text
+  - id: gt
+    label_zh: 大于
+    applicable_types:
+    - float
+    - integer
+    - number
+  - id: gte
+    label_zh: 大于等于
+    applicable_types:
+    - float
+    - integer
+    - number
+  - id: lt
+    label_zh: 小于
+    applicable_types:
+    - float
+    - integer
+    - number
+  - id: lte
+    label_zh: 小于等于
+    applicable_types:
+    - float
+    - integer
+    - number
+  - id: contains
+    label_zh: 包含
+    applicable_types:
+    - enum
+    - text
+  - id: not_contains
+    label_zh: 不包含
+    applicable_types:
+    - enum
+    - text
+  parameterTypes:
+    integer:
+      label_zh: 整数
+      value_input: integer
+      default_allow_negative: false
+      default_step: 1
+    float:
+      label_zh: 浮点数
+      value_input: float
+      default_allow_negative: false
+      default_step: any
+    enum:
+      label_zh: 枚举
+      value_input: select
+    text:
+      label_zh: 文本
+      value_input: text
+dimension_types:
+- id: dimension_tolerance
+  label_zh: 尺寸公差
+  label_en: dimension_tolerance
+  rule_editor_supported: true
+  rule_editor_note: 结构化编辑器支持「公差配合」「对称公差」「非对称公差」模板
+  parameters:
+  - id: tolerance_kinds
+    label_zh: 公差标签
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: symmetric_tolerance
+      label_zh: 对称公差
+    - value: asymmetric_tolerance
+      label_zh: 非对称公差
+    - value: fit_tolerance
+      label_zh: 公差配合
+    maps_to:
+      field: tolerance_kinds
+    parser_available: true
+    note: 可由原文形态推导且可并存；NL 规则单选其一用于审核过滤
+  - id: tolerance_kinds_symmetric_tolerance
+    label_zh: 对称公差
+    level: 1
+    kind: enum_value
+    parentField: tolerance_kinds
+    value: symmetric_tolerance
+    ruleConfigurable: true
+    children: []
+  - id: tolerance_kinds_asymmetric_tolerance
+    label_zh: 非对称公差
+    level: 1
+    kind: enum_value
+    parentField: tolerance_kinds
+    value: asymmetric_tolerance
+    ruleConfigurable: true
+    children: []
+  - id: tolerance_kinds_fit_tolerance
+    label_zh: 公差配合
+    level: 1
+    kind: enum_value
+    parentField: tolerance_kinds
+    value: fit_tolerance
+    ruleConfigurable: true
+    children: []
+  - id: base_value
+    label_zh: 基本尺寸
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: base_value
+    parser_available: true
+  - id: upper_deviation_value
+    label_zh: 上偏差（数值）
+    level: 1
+    kind: field
+    type: float
+    allow_negative: true
+    step: any
+    maps_to:
+      field: upper_deviation_value
+    parser_available: true
+  - id: lower_deviation_value
+    label_zh: 下偏差（数值）
+    level: 1
+    kind: field
+    type: float
+    allow_negative: true
+    step: any
+    maps_to:
+      field: lower_deviation_value
+    parser_available: true
+  parser_available: true
+- id: geometric_tolerance
+  label_zh: 形位公差
+  label_en: geometric_tolerance
+  parameters:
+  - id: tolerance_feature
+    label_zh: 公差类型
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: straightness
+      label_zh: 直线度
+      symbol: —
+    - value: flatness
+      label_zh: 平面度
+      symbol: ▱
+    - value: roundness
+      label_zh: 圆度
+      symbol: ○
+    - value: cylindricity
+      label_zh: 圆柱度
+      symbol: /○/
+    - value: profile_of_line
+      label_zh: 线轮廓度
+      symbol: ⌒
+    - value: profile_of_surface
+      label_zh: 面轮廓度
+      symbol: ⌓
+    - value: parallelism
+      label_zh: 平行度
+      symbol: //
+    - value: perpendicularity
+      label_zh: 垂直度
+      symbol: ⊥
+    - value: angularity
+      label_zh: 倾斜度
+      symbol: ∠
+    - value: position
+      label_zh: 位置度
+      symbol: ⊕
+    - value: concentricity
+      label_zh: 同轴度
+      symbol: ◎
+    - value: symmetry
+      label_zh: 对称度
+      symbol: ≡
+    - value: circular_runout
+      label_zh: 圆跳动
+      symbol: ↗
+    - value: total_runout
+      label_zh: 全跳动
+      symbol: ↗↗
+    maps_to:
+      field: tolerance_feature
+    parser_available: true
+  - id: tolerance_feature_straightness
+    label_zh: 直线度
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: straightness
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  - id: tolerance_feature_flatness
+    label_zh: 平面度
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: flatness
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  - id: tolerance_feature_roundness
+    label_zh: 圆度
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: roundness
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  - id: tolerance_feature_cylindricity
+    label_zh: 圆柱度
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: cylindricity
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  - id: tolerance_feature_profile_of_line
+    label_zh: 线轮廓度
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: profile_of_line
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  - id: tolerance_feature_profile_of_surface
+    label_zh: 面轮廓度
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: profile_of_surface
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  - id: tolerance_feature_parallelism
+    label_zh: 平行度
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: parallelism
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  - id: tolerance_feature_perpendicularity
+    label_zh: 垂直度
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: perpendicularity
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  - id: tolerance_feature_angularity
+    label_zh: 倾斜度
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: angularity
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  - id: tolerance_feature_position
+    label_zh: 位置度
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: position
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  - id: tolerance_feature_concentricity
+    label_zh: 同轴度
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: concentricity
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  - id: tolerance_feature_symmetry
+    label_zh: 对称度
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: symmetry
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  - id: tolerance_feature_circular_runout
+    label_zh: 圆跳动
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: circular_runout
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  - id: tolerance_feature_total_runout
+    label_zh: 全跳动
+    level: 1
+    kind: enum_value
+    parentField: tolerance_feature
+    value: total_runout
+    ruleConfigurable: false
+    children:
+    - id: frame_count
+      label_zh: 框格数量
+      level: 2
+      kind: field
+      type: integer
+      allow_negative: false
+      min: 1
+      step: 1
+      maps_to:
+        field: frame_count
+      parser_available: true
+    - id: tolerance_zone_width
+      label_zh: 公差带宽度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: false
+      parser_available: true
+    - id: tolerance_zone_diameter
+      label_zh: 公差带直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: tolerance_value
+        when:
+          tolerance_has_diameter: true
+      parser_available: true
+  parser_available: true
+- id: hole
+  label_zh: 孔标注
+  label_en: hole
+  parameters:
+  - id: hole_feature_kind
+    label_zh: 孔标注类型
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: through_hole
+      label_zh: 光孔
+    - value: threaded_hole
+      label_zh: 螺纹孔
+    - value: cylindrical_counterbore
+      label_zh: 柱形沉孔
+    - value: conical_counterbore
+      label_zh: 锥形沉孔
+    - value: spot_face
+      label_zh: 锪孔
+    maps_to:
+      field: feature_kinds
+    parser_available: true
+  - id: hole_feature_kind_through_hole
+    label_zh: 光孔
+    level: 1
+    kind: enum_value
+    parentField: hole_feature_kind
+    value: through_hole
+    ruleConfigurable: false
+    children:
+    - id: hole_diameter
+      label_zh: 孔直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        segment: through
+        field: diameter
+      parser_available: true
+    - id: fit_code
+      label_zh: 公差带代号
+      level: 2
+      kind: field
+      type: text
+      maps_to:
+        segment: through
+        field: fit_code
+      parser_available: true
+    - id: hole_depth
+      label_zh: 孔深度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        segment: through
+        field: depth_value
+      parser_available: true
+  - id: hole_feature_kind_threaded_hole
+    label_zh: 螺纹孔
+    level: 1
+    kind: enum_value
+    parentField: hole_feature_kind
+    value: threaded_hole
+    ruleConfigurable: false
+    children:
+    - id: thread_nominal
+      label_zh: 孔直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        segment: thread
+        field: nominal
+      parser_available: true
+    - id: tolerance_code
+      label_zh: 公差带代号
+      level: 2
+      kind: field
+      type: text
+      maps_to:
+        segment: thread
+        field: tolerance_code
+      parser_available: true
+    - id: fit_depth
+      label_zh: 配合深度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        segment: thread
+        field: depth_value
+      parser_available: true
+    - id: total_depth
+      label_zh: 总深度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        segment: through
+        field: depth_value
+      parser_available: true
+  - id: hole_feature_kind_cylindrical_counterbore
+    label_zh: 柱形沉孔
+    level: 1
+    kind: enum_value
+    parentField: hole_feature_kind
+    value: cylindrical_counterbore
+    ruleConfigurable: false
+    children:
+    - id: hole_diameter
+      label_zh: 孔直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        segment: through
+        field: diameter
+      parser_available: true
+    - id: counterbore_diameter
+      label_zh: 沉孔直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        segment: cylindrical_counterbore
+        field: counterbore_diameter
+      parser_available: true
+    - id: counterbore_depth
+      label_zh: 沉孔深度
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        segment: cylindrical_counterbore
+        field: counterbore_depth
+      parser_available: true
+  - id: hole_feature_kind_conical_counterbore
+    label_zh: 锥形沉孔
+    level: 1
+    kind: enum_value
+    parentField: hole_feature_kind
+    value: conical_counterbore
+    ruleConfigurable: false
+    children:
+    - id: hole_diameter
+      label_zh: 孔直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        segment: through
+        field: diameter
+      parser_available: true
+    - id: counterbore_diameter
+      label_zh: 沉孔直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        segment: conical_counterbore
+        field: counterbore_diameter
+      parser_available: true
+    - id: counterbore_angle
+      label_zh: 锥角
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        segment: conical_counterbore
+        field: counterbore_angle
+      parser_available: true
+  - id: hole_feature_kind_spot_face
+    label_zh: 锪孔
+    level: 1
+    kind: enum_value
+    parentField: hole_feature_kind
+    value: spot_face
+    ruleConfigurable: false
+    children:
+    - id: hole_diameter
+      label_zh: 孔直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        segment: through
+        field: diameter
+      parser_available: true
+    - id: spot_face_diameter
+      label_zh: 锪孔直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        segment: spot_face
+        field: spot_face_diameter
+      parser_available: true
+  parser_available: true
+- id: thread
+  label_zh: 螺纹
+  label_en: thread
+  parameters:
+  - id: thread_value
+    label_zh: 公称直径尺寸
+    level: 1
+    kind: field
+    type: integer
+    note: 标注形式如 M8，审核时可按数值部分配置规则
+    allow_negative: false
+    min: 0
+    step: 1
+    maps_to:
+      field: thread_value
+    parser_available: true
+  - id: thread_series
+    label_zh: 螺纹系列
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: M
+      label_zh: 公制螺纹
+    - value: Rc
+      label_zh: 锥管螺纹 Rc
+    - value: Rp
+      label_zh: 柱管螺纹 Rp
+    maps_to:
+      field: thread_series
+    parser_available: true
+  - id: pitch
+    label_zh: 螺距
+    level: 1
+    kind: field
+    type: float
+    note: 细牙螺距，如 M8×1 中的 1
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: pitch
+    parser_available: true
+  - id: thread_tolerance
+    label_zh: 螺纹公差带
+    level: 1
+    kind: field
+    type: text
+    note: 如 6H、6g
+    maps_to:
+      field: thread_tolerance
+    parser_available: true
+  parser_available: true
+- id: roughness
+  label_zh: 表面粗糙度
+  label_en: roughness
+  parameters:
+  - id: roughness_value
+    label_zh: 粗糙度大小
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: roughness_value
+    parser_available: true
+  parser_available: true
+- id: diameter
+  label_zh: 直径标注
+  label_en: diameter
+  parameters:
+  - id: diameter_value
+    label_zh: 直径
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: diameter_value
+    parser_available: true
+  parser_available: true
+- id: radius
+  label_zh: 半径标注
+  label_en: radius
+  parameters:
+  - id: radius_value
+    label_zh: 半径
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: radius_value
+    parser_available: true
+  parser_available: true
+- id: sphere_diameter
+  label_zh: 球直径
+  label_en: sphere_diameter
+  parameters:
+  - id: sphere_diameter_value
+    label_zh: 球直径
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: sphere_diameter_value
+    parser_available: true
+  parser_available: true
+- id: sphere_radius
+  label_zh: 球半径
+  label_en: sphere_radius
+  parameters:
+  - id: sphere_radius_value
+    label_zh: 球半径
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: sphere_radius_value
+    parser_available: true
+  parser_available: true
+- id: chamfer
+  label_zh: 倒角标注
+  label_en: chamfer
+  parameters:
+  - id: chamfer_width
+    label_zh: 倒角宽度
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: chamfer_width
+    parser_available: true
+  - id: chamfer_angle
+    label_zh: 倒角角度
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: chamfer_angle
+    parser_available: true
+  parser_available: true
+- id: angle
+  label_zh: 角度标注
+  label_en: angle
+  parameters:
+  - id: angle_value
+    label_zh: 角度
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: angle_value
+    parser_available: true
+  parser_available: true
+- id: arc
+  label_zh: 弧长标注
+  label_en: arc
+  parameters:
+  - id: arc_length
+    label_zh: 弧长
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: arc_length
+    parser_available: true
+  parser_available: true
+- id: square
+  label_zh: 正方形标注
+  label_en: square
+  parameters:
+  - id: square_side_length
+    label_zh: 正方形边长
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: square_side_length
+    parser_available: true
+  parser_available: true
+- id: linear_dimension
+  label_zh: 尺寸数字
+  label_en: linear_dimension
+  parameters:
+  - id: linear_value
+    label_zh: 尺寸数值
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: linear_value
+    parser_available: true
+  parser_available: true
+- id: thickness
+  label_zh: 厚度
+  label_en: thickness
+  parameters:
+  - id: thickness_value
+    label_zh: 厚度
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: thickness_value
+    parser_available: true
+  parser_available: true
+- id: section_view_name
+  label_zh: 剖视图名称
+  label_en: section_view_name
+  parameters:
+  - id: view_name
+    label_zh: 剖视图名称
+    level: 1
+    kind: field
+    type: text
+    note: 如 A-A、B-B
+    maps_to:
+      field: view_name
+    parser_available: true
+  - id: scale
+    label_zh: 视图比例
+    level: 1
+    kind: field
+    type: text
+    note: 如 1:2
+    maps_to:
+      field: scale
+    parser_available: true
+  parser_available: true
+- id: detail_view_name
+  label_zh: 放大图名称
+  label_en: detail_view_name
+  parameters:
+  - id: view_name
+    label_zh: 放大图名称
+    level: 1
+    kind: field
+    type: text
+    note: 如 I、IV、F
+    maps_to:
+      field: view_name
+    parser_available: true
+  - id: scale
+    label_zh: 视图比例
+    level: 1
+    kind: field
+    type: text
+    note: 如 4:1
+    maps_to:
+      field: scale
+    parser_available: true
+  parser_available: true
+- id: reference_dimension
+  label_zh: 参考尺寸
+  label_en: reference_dimension
+  parameters:
+  - id: reference_value
+    label_zh: 参考尺寸
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: reference_value
+    parser_available: true
+  parser_available: true
+- id: theoretically_exact_dimension
+  label_zh: 理论正确尺寸
+  label_en: theoretically_exact_dimension
+  parameters:
+  - id: ted_value
+    label_zh: 理论正确尺寸
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: ted_value
+    parser_available: true
+  parser_available: true
+- id: taper
+  label_zh: 锥度
+  label_en: taper
+  parameters:
+  - id: taper_value
+    label_zh: 锥度比值
+    level: 1
+    kind: field
+    type: float
+    note: 分子/分母，如 1:10 → 0.1
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: taper_value
+    parser_available: true
+  parser_available: true
+- id: slope
+  label_zh: 斜度
+  label_en: slope
+  parameters:
+  - id: slope_value
+    label_zh: 斜度比值
+    level: 1
+    kind: field
+    type: float
+    note: 分子/分母，如 1:10 → 0.1
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: slope_value
+    parser_available: true
+  parser_available: true
+- id: weld_symbol
+  label_zh: 焊缝符号
+  label_en: weld_symbol
+  parameters:
+  - id: reference_line_type
+    label_zh: 基准线型式
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: solid_and_dashed
+      label_zh: 实线+虚线
+    - value: solid_only
+      label_zh: 仅实线
+    maps_to:
+      field: reference_line_type
+    parser_available: true
+  - id: basic_symbol_above
+    label_zh: 基本符号（上方）
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: fillet_weld
+      label_zh: 角焊缝
+    - value: spot_weld
+      label_zh: 点焊缝
+    - value: seam_weld
+      label_zh: 缝焊缝
+    - value: v_groove_weld
+      label_zh: V形坡口焊
+    - value: bevel_groove_weld
+      label_zh: 单边V形坡口焊
+    - value: u_groove_weld
+      label_zh: U形坡口焊
+    - value: j_groove_weld
+      label_zh: J形坡口焊
+    - value: square_groove_weld
+      label_zh: I形坡口焊
+    - value: plug_weld
+      label_zh: 塞焊
+    - value: slot_weld
+      label_zh: 槽焊
+    - value: surfacing_weld
+      label_zh: 堆焊
+    - value: flange_weld
+      label_zh: 卷边焊
+    - value: backing_weld
+      label_zh: 带垫板
+    maps_to:
+      field: basic_symbol_above
+    parser_available: true
+  - id: basic_symbol_below
+    label_zh: 基本符号（下方）
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: fillet_weld
+      label_zh: 角焊缝
+    - value: spot_weld
+      label_zh: 点焊缝
+    - value: seam_weld
+      label_zh: 缝焊缝
+    - value: v_groove_weld
+      label_zh: V形坡口焊
+    - value: bevel_groove_weld
+      label_zh: 单边V形坡口焊
+    - value: u_groove_weld
+      label_zh: U形坡口焊
+    - value: j_groove_weld
+      label_zh: J形坡口焊
+    - value: square_groove_weld
+      label_zh: I形坡口焊
+    - value: plug_weld
+      label_zh: 塞焊
+    - value: slot_weld
+      label_zh: 槽焊
+    - value: surfacing_weld
+      label_zh: 堆焊
+    - value: flange_weld
+      label_zh: 卷边焊
+    - value: backing_weld
+      label_zh: 带垫板
+    maps_to:
+      field: basic_symbol_below
+    parser_available: true
+  - id: auxiliary_symbol_above
+    label_zh: 辅助符号（上方）
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: convex_face
+      label_zh: 凸面
+    - value: concave_face
+      label_zh: 凹面
+    - value: flat_face
+      label_zh: 平面
+    - value: flush_face
+      label_zh: 齐平
+    maps_to:
+      field: auxiliary_symbol_above
+    parser_available: true
+  - id: auxiliary_symbol_below
+    label_zh: 辅助符号（下方）
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: convex_face
+      label_zh: 凸面
+    - value: concave_face
+      label_zh: 凹面
+    - value: flat_face
+      label_zh: 平面
+    - value: flush_face
+      label_zh: 齐平
+    maps_to:
+      field: auxiliary_symbol_below
+    parser_available: true
+  - id: supplementary_symbol_head
+    label_zh: 补充符号（头部）
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: field_weld
+      label_zh: 现场焊
+    - value: all_around
+      label_zh: 周围焊缝
+    - value: peripheral_weld
+      label_zh: 周边焊
+    - value: tail_weld
+      label_zh: 尾部焊
+    - value: melt_through
+      label_zh: 熔透
+    - value: consumable_insert
+      label_zh: 衬垫
+    maps_to:
+      field: supplementary_symbol_head
+    parser_available: true
+  - id: supplementary_symbol_tail
+    label_zh: 补充符号（尾部）
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: field_weld
+      label_zh: 现场焊
+    - value: all_around
+      label_zh: 周围焊缝
+    - value: peripheral_weld
+      label_zh: 周边焊
+    - value: tail_weld
+      label_zh: 尾部焊
+    - value: melt_through
+      label_zh: 熔透
+    - value: consumable_insert
+      label_zh: 衬垫
+    maps_to:
+      field: supplementary_symbol_tail
+    parser_available: true
+  - id: dim_above_type
+    label_zh: 上方尺寸类型
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: leg_size
+      label_zh: 焊脚尺寸
+    - value: weld_length
+      label_zh: 焊缝长度
+    - value: pitch
+      label_zh: 间距
+    - value: count
+      label_zh: 数量
+    - value: groove_depth
+      label_zh: 坡口深度
+    - value: root_gap
+      label_zh: 根部间隙
+    - value: throat_thickness
+      label_zh: 喉厚
+    - value: other
+      label_zh: 其他
+    maps_to:
+      field: dim_above_type
+    parser_available: true
+  - id: dim_above_value
+    label_zh: 上方尺寸数值
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: dim_above_value
+    parser_available: true
+  - id: dim_below_type
+    label_zh: 下方尺寸类型
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: leg_size
+      label_zh: 焊脚尺寸
+    - value: weld_length
+      label_zh: 焊缝长度
+    - value: pitch
+      label_zh: 间距
+    - value: count
+      label_zh: 数量
+    - value: groove_depth
+      label_zh: 坡口深度
+    - value: root_gap
+      label_zh: 根部间隙
+    - value: throat_thickness
+      label_zh: 喉厚
+    - value: other
+      label_zh: 其他
+    maps_to:
+      field: dim_below_type
+    parser_available: true
+  - id: dim_below_value
+    label_zh: 下方尺寸数值
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: dim_below_value
+    parser_available: true
+  - id: dim_left_type
+    label_zh: 左侧尺寸类型
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: leg_size
+      label_zh: 焊脚尺寸
+    - value: weld_length
+      label_zh: 焊缝长度
+    - value: pitch
+      label_zh: 间距
+    - value: count
+      label_zh: 数量
+    - value: groove_depth
+      label_zh: 坡口深度
+    - value: root_gap
+      label_zh: 根部间隙
+    - value: throat_thickness
+      label_zh: 喉厚
+    - value: other
+      label_zh: 其他
+    maps_to:
+      field: dim_left_type
+    parser_available: true
+  - id: dim_left_value
+    label_zh: 左侧尺寸数值
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: dim_left_value
+    parser_available: true
+  - id: dim_right_type
+    label_zh: 右侧尺寸类型
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: leg_size
+      label_zh: 焊脚尺寸
+    - value: weld_length
+      label_zh: 焊缝长度
+    - value: pitch
+      label_zh: 间距
+    - value: count
+      label_zh: 数量
+    - value: groove_depth
+      label_zh: 坡口深度
+    - value: root_gap
+      label_zh: 根部间隙
+    - value: throat_thickness
+      label_zh: 喉厚
+    - value: other
+      label_zh: 其他
+    maps_to:
+      field: dim_right_type
+    parser_available: true
+  - id: dim_right_value
+    label_zh: 右侧尺寸数值
+    level: 1
+    kind: field
+    type: float
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: dim_right_value
+    parser_available: true
+  parser_available: true
+- id: eqs
+  label_zh: 均布
+  label_en: eqs
+  rule_editor_supported: false
+  rule_editor_note: 该类型没有需要审核的参数
+  parameters:
+  - id: eqs_value
+    label_zh: 均布间距
+    level: 1
+    kind: field
+    type: float
+    note: 与 EQS/均布绑定的间距或相关尺寸数值；标注未给出数字时为 null
+    allow_negative: false
+    min: 0
+    step: any
+    maps_to:
+      field: eqs_value
+    parser_available: true
+  parser_available: true
+- id: center_hole
+  label_zh: 中心孔符号
+  label_en: center_hole
+  parameters:
+  - id: center_hole_type
+    label_zh: 中心孔型式
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: type_a
+      label_zh: A型中心孔
+    - value: type_b
+      label_zh: B型中心孔
+    - value: type_r
+      label_zh: R型中心孔
+    - value: type_c
+      label_zh: C型中心孔
+    maps_to:
+      field: center_hole_type
+    parser_available: true
+  - id: center_hole_type_type_a
+    label_zh: A型中心孔
+    level: 1
+    kind: enum_value
+    parentField: center_hole_type
+    value: type_a
+    ruleConfigurable: false
+    children:
+    - id: guide_hole_diameter_d
+      label_zh: 导向孔直径D
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: guide_hole_diameter_d
+      parser_available: true
+    - id: taper_end_face_diameter_d1
+      label_zh: 锥形孔端面直径D1
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: taper_end_face_diameter_d1
+      parser_available: true
+  - id: center_hole_type_type_b
+    label_zh: B型中心孔
+    level: 1
+    kind: enum_value
+    parentField: center_hole_type
+    value: type_b
+    ruleConfigurable: false
+    children:
+    - id: guide_hole_diameter_d
+      label_zh: 导向孔直径D
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: guide_hole_diameter_d
+      parser_available: true
+    - id: taper_end_face_diameter_d1
+      label_zh: 锥形孔端面直径D1
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: taper_end_face_diameter_d1
+      parser_available: true
+  - id: center_hole_type_type_r
+    label_zh: R型中心孔
+    level: 1
+    kind: enum_value
+    parentField: center_hole_type
+    value: type_r
+    ruleConfigurable: false
+    children:
+    - id: guide_hole_diameter_d
+      label_zh: 导向孔直径D
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: guide_hole_diameter_d
+      parser_available: true
+    - id: taper_end_face_diameter_d1
+      label_zh: 锥形孔端面直径D1
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: taper_end_face_diameter_d1
+      parser_available: true
+  - id: center_hole_type_type_c
+    label_zh: C型中心孔
+    level: 1
+    kind: enum_value
+    parentField: center_hole_type
+    value: type_c
+    ruleConfigurable: false
+    children:
+    - id: thread_designation
+      label_zh: 螺纹代号
+      level: 2
+      kind: field
+      type: integer
+      note: 标注形式如 M10，审核时可按数值部分配置规则
+      allow_negative: false
+      min: 0
+      step: 1
+      maps_to:
+        field: thread_designation
+      parser_available: true
+    - id: thread_length
+      label_zh: 螺纹长度
+      level: 2
+      kind: field
+      type: integer
+      note: 标注形式如 L30
+      allow_negative: false
+      min: 0
+      step: 1
+      maps_to:
+        field: thread_length
+      parser_available: true
+    - id: taper_end_face_diameter
+      label_zh: 锥形孔端面直径
+      level: 2
+      kind: field
+      type: float
+      allow_negative: false
+      min: 0
+      step: any
+      maps_to:
+        field: taper_end_face_diameter
+      parser_available: true
+  parser_available: true
+- id: datum
+  label_zh: 基准
+  label_en: datum
+  rule_editor_supported: false
+  rule_editor_note: 该类型没有需要审核的参数
+  parameters:
+  - id: letter
+    label_zh: 基准字母
+    level: 1
+    kind: field
+    type: text
+    note: 如 A、B
+    maps_to:
+      field: letter
+    parser_available: true
+  - id: direction
+    label_zh: 指引方向
+    level: 1
+    kind: field
+    type: enum
+    options:
+    - value: 上
+      label_zh: 上
+    - value: 下
+      label_zh: 下
+    - value: 左
+      label_zh: 左
+    - value: 右
+      label_zh: 右
+    - value: 倾斜
+      label_zh: 倾斜
+    maps_to:
+      field: direction
+    parser_available: true
+  parser_available: true
+- id: unclassified
+  label_zh: 未分类
+  label_en: unclassified
+  rule_editor_supported: false
+  rule_editor_note: 分类兜底，无审核参数；可见原文见基类 raw_text
+  parameters: []
+  parser_available: true

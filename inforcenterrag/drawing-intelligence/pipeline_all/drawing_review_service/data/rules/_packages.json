@@ -1,0 +1,67 @@
+{
+  "packages": [
+    {
+      "package_id": "67ca9a8d4b90",
+      "name": "PDF-尺寸符号-审核规则组",
+      "builtin": true,
+      "icon": "folder",
+      "created_at": "2026-07-13T05:56:51+00:00"
+    },
+    {
+      "package_id": "1b481c3ff220",
+      "name": "PDF-标题栏-审核规则组",
+      "builtin": true,
+      "icon": "folder",
+      "created_at": "2026-07-13T08:19:19+00:00"
+    },
+    {
+      "package_id": "4dd0bb345dbd",
+      "name": "PDF-明细栏-审核规则组",
+      "builtin": true,
+      "icon": "folder",
+      "created_at": "2026-07-13T08:19:32+00:00"
+    },
+    {
+      "package_id": "1965bd719693",
+      "name": "PDF-变更栏-审核规则组",
+      "builtin": true,
+      "icon": "folder",
+      "created_at": "2026-07-13T08:19:43+00:00"
+    },
+    {
+      "package_id": "dc7aac9a7fd9",
+      "name": "PDF-技术要求-审核规则组",
+      "builtin": true,
+      "icon": "folder",
+      "created_at": "2026-07-13T08:19:49+00:00"
+    },
+    {
+      "package_id": "1853904812c4",
+      "name": "PDF-工艺符号-审核规则组",
+      "builtin": true,
+      "icon": "folder",
+      "created_at": "2026-07-13T08:20:20+00:00"
+    },
+    {
+      "package_id": "735fd0172616",
+      "name": "PDF-尺寸公差符号-审核规则组",
+      "builtin": true,
+      "icon": "folder",
+      "created_at": "2026-07-13T08:20:35+00:00"
+    },
+    {
+      "package_id": "3512419be5f7",
+      "name": "PDF-几何公差符号-审核规则组",
+      "builtin": true,
+      "icon": "folder",
+      "created_at": "2026-07-13T08:20:48+00:00"
+    },
+    {
+      "package_id": "dbf0eb9426d0",
+      "name": "PDF-附加栏-审核规则组",
+      "builtin": true,
+      "icon": "folder",
+      "created_at": "2026-08-25T02:38:25+00:00"
+    }
+  ]
+}
